@@ -1,0 +1,44 @@
+{
+  "route_name": "BMSIT&M Route 09 – 8th Mile to Yelahanka",
+  "points": [
+    [13.0520, 77.5118],
+    [13.0545, 77.5140],
+    [13.0568, 77.5162],
+    [13.0590, 77.5185],
+    [13.0612, 77.5208],
+    [13.0635, 77.5232],
+    [13.0660, 77.5260],
+    [13.0685, 77.5300],
+    [13.0710, 77.5345],
+    [13.0742, 77.5390],
+    [13.0778, 77.5428],
+    [13.0820, 77.5458],
+    [13.0862, 77.5482],
+    [13.0900, 77.5510],
+    [13.0938, 77.5538],
+    [13.0975, 77.5560],
+    [13.1012, 77.5578],
+    [13.1050, 77.5592],
+    [13.1092, 77.5610],
+    [13.1135, 77.5635],
+    [13.1178, 77.5655],
+    [13.1222, 77.5668],
+    [13.1265, 77.5680],
+    [13.1300, 77.5685]
+  ],
+  "stops": [
+    { "name": "8th Mile Bus Stop", "lat": 13.0520, "lon": 77.5118, "sched_offset_min": 0 },
+    { "name": "Dasarahalli Bus Stop", "lat": 13.0548, "lon": 77.5145, "sched_offset_min": 3 },
+    { "name": "Jalahalli Cross", "lat": 13.0590, "lon": 77.5185, "sched_offset_min": 8 },
+    { "name": "Sri Ayyapa Temple Bus Stop", "lat": 13.0632, "lon": 77.5230, "sched_offset_min": 12 },
+    { "name": "Shettihalli Bus Stop", "lat": 13.0680, "lon": 77.5290, "sched_offset_min": 20 },
+    { "name": "KH Halli Railway Bridge", "lat": 13.0720, "lon": 77.5360, "sched_offset_min": 23 },
+    { "name": "KG Halli (HMT Water Factory)", "lat": 13.0758, "lon": 77.5408, "sched_offset_min": 25 },
+    { "name": "HMT Auditorium", "lat": 13.0808, "lon": 77.5452, "sched_offset_min": 30 },
+    { "name": "BMSIT&M Girls Hostel", "lat": 13.1270, "lon": 77.5675, "sched_offset_min": 65 },
+    { "name": "BMSIT&M Campus", "lat": 13.1300, "lon": 77.5685, "sched_offset_min": 80 }
+  ],
+  "buses": [
+    { "id": "BMSIT-R09-B01", "name": "Route 09 – Bus A" }
+  ]
+}

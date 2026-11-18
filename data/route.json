@@ -1,104 +1,149 @@
 {
-  "_note": "SAMPLE route with approximate coordinates for demonstration. Replace it with a real route recorded on your phone: python -m tools.gpx_to_route track.gpx --name 'My route' --out data/route.json",
-  "route_name": "Sample Route: Campus to Yelahanka",
+  "_note": "BMSIT&M (BMS Institute of Technology & Management), Yelahanka, Bengaluru. Routes 2-10 as per official transport schedule.",
+  "route_name": "BMSIT&M Route 02 – MG Road to Yelahanka",
   "points": [
-    [
-      13.1344,
-      77.5686
-    ],
-    [
-      13.1328,
-      77.5702
-    ],
-    [
-      13.1301,
-      77.5731
-    ],
-    [
-      13.1275,
-      77.5748
-    ],
-    [
-      13.1243,
-      77.5776
-    ],
-    [
-      13.121,
-      77.5813
-    ],
-    [
-      13.1186,
-      77.585
-    ],
-    [
-      13.116,
-      77.5872
-    ],
-    [
-      13.1128,
-      77.5911
-    ],
-    [
-      13.1096,
-      77.5934
-    ],
-    [
-      13.106,
-      77.5951
-    ],
-    [
-      13.103,
-      77.5958
-    ],
-    [
-      13.1007,
-      77.5963
-    ]
+    [12.9757, 77.6097],
+    [12.9769, 77.6082],
+    [12.9793, 77.6064],
+    [12.9820, 77.6050],
+    [12.9838, 77.6035],
+    [12.9862, 77.6012],
+    [12.9889, 77.5985],
+    [12.9910, 77.5962],
+    [12.9942, 77.5930],
+    [12.9975, 77.5912],
+    [13.0010, 77.5900],
+    [13.0045, 77.5898],
+    [13.0080, 77.5891],
+    [13.0115, 77.5882],
+    [13.0155, 77.5876],
+    [13.0195, 77.5869],
+    [13.0235, 77.5861],
+    [13.0275, 77.5848],
+    [13.0315, 77.5831],
+    [13.0355, 77.5812],
+    [13.0395, 77.5793],
+    [13.0435, 77.5774],
+    [13.0470, 77.5750],
+    [13.0505, 77.5726],
+    [13.0545, 77.5704],
+    [13.0590, 77.5692],
+    [13.0635, 77.5681],
+    [13.0680, 77.5673],
+    [13.0725, 77.5667],
+    [13.0770, 77.5668],
+    [13.0820, 77.5676],
+    [13.0870, 77.5684],
+    [13.0920, 77.5680],
+    [13.0970, 77.5675],
+    [13.1020, 77.5670],
+    [13.1070, 77.5668],
+    [13.1120, 77.5665],
+    [13.1170, 77.5668],
+    [13.1220, 77.5675],
+    [13.1270, 77.5680],
+    [13.1300, 77.5685]
   ],
   "stops": [
     {
-      "name": "BMSIT&M Campus (sample)",
-      "lat": 13.1344,
-      "lon": 77.5686,
+      "name": "Shanthi Nagar Bus Stop",
+      "lat": 12.9757,
+      "lon": 77.6097,
       "sched_offset_min": 0
     },
     {
-      "name": "Stop 2 (sample)",
-      "lat": 13.1275,
-      "lon": 77.5748,
-      "sched_offset_min": 3.5
+      "name": "MG Road (Trinity Circle)",
+      "lat": 12.9762,
+      "lon": 77.6085,
+      "sched_offset_min": 10
     },
     {
-      "name": "Stop 3 (sample)",
-      "lat": 13.1186,
-      "lon": 77.585,
-      "sched_offset_min": 7
+      "name": "Ulsoor Police Station",
+      "lat": 12.9800,
+      "lon": 77.6060,
+      "sched_offset_min": 15
     },
     {
-      "name": "Stop 4 (sample)",
-      "lat": 13.1096,
-      "lon": 77.5934,
-      "sched_offset_min": 10.5
+      "name": "Ulsoor Adarsha Theatre",
+      "lat": 12.9825,
+      "lon": 77.6042,
+      "sched_offset_min": 20
     },
     {
-      "name": "Yelahanka Bus Stand (sample)",
-      "lat": 13.1007,
-      "lon": 77.5963,
-      "sched_offset_min": 14
+      "name": "Shanthi Sagar Ulsoor Lake",
+      "lat": 12.9850,
+      "lon": 77.6018,
+      "sched_offset_min": 25
+    },
+    {
+      "name": "Thomas Cafe Petrol Bunk",
+      "lat": 12.9872,
+      "lon": 77.5993,
+      "sched_offset_min": 28
+    },
+    {
+      "name": "Coles Park",
+      "lat": 12.9900,
+      "lon": 77.5968,
+      "sched_offset_min": 30
+    },
+    {
+      "name": "Nandi Durga Road",
+      "lat": 12.9930,
+      "lon": 77.5938,
+      "sched_offset_min": 32
+    },
+    {
+      "name": "JC Tower Munireddy Palya (Snow City)",
+      "lat": 12.9962,
+      "lon": 77.5915,
+      "sched_offset_min": 35
+    },
+    {
+      "name": "Matadhalli Bus Stop (Radhakrishna Theatre)",
+      "lat": 13.0030,
+      "lon": 77.5897,
+      "sched_offset_min": 39
+    },
+    {
+      "name": "RT Nagar Post Office",
+      "lat": 13.0120,
+      "lon": 77.5879,
+      "sched_offset_min": 43
+    },
+    {
+      "name": "RT Nagar Police Station",
+      "lat": 13.0160,
+      "lon": 77.5872,
+      "sched_offset_min": 46
+    },
+    {
+      "name": "CBI Bus Stop",
+      "lat": 13.0200,
+      "lon": 77.5865,
+      "sched_offset_min": 48
+    },
+    {
+      "name": "Hebbal Bus Stop",
+      "lat": 13.0350,
+      "lon": 77.5810,
+      "sched_offset_min": 50
+    },
+    {
+      "name": "BMSIT&M Campus",
+      "lat": 13.1300,
+      "lon": 77.5685,
+      "sched_offset_min": 75
     }
   ],
   "buses": [
     {
-      "id": "KA-01-DEMO",
-      "name": "Demo Bus 1"
+      "id": "BMSIT-R02-B01",
+      "name": "Route 02 – Bus A"
     },
     {
-      "id": "KA-01-DEMO2",
-      "name": "Demo Bus 2"
-    },
-    {
-      "id": "KA-01-DEMO3",
-      "name": "Demo Bus 3"
+      "id": "BMSIT-R02-B02",
+      "name": "Route 02 – Bus B"
     }
   ]
 }

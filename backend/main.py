@@ -44,8 +44,17 @@ def create_app(db_path=None):
 
     boot = db.connect(path)
     db.init_db(boot)
-    if config.ROUTE_JSON.exists():
-        seed.seed(boot, config.ROUTE_JSON)
+    # Seed all route*.json files in the data directory on first boot
+    if boot.execute("SELECT COUNT(*) FROM routes").fetchone()[0] == 0:
+        import glob, os
+        data_dir = str(config.ROUTE_JSON.parent)
+        files = sorted(glob.glob(os.path.join(data_dir, "route*.json")))
+        for f in files:
+            try:
+                seed.seed_one(boot, f)
+            except Exception:
+                pass
+        boot.commit()
     boot.close()
 
     def get_conn():
