@@ -1,0 +1,104 @@
+{
+  "_note": "SAMPLE route with approximate coordinates for demonstration. Replace it with a real route recorded on your phone: python -m tools.gpx_to_route track.gpx --name 'My route' --out data/route.json",
+  "route_name": "Sample Route: Campus to Yelahanka",
+  "points": [
+    [
+      13.1344,
+      77.5686
+    ],
+    [
+      13.1328,
+      77.5702
+    ],
+    [
+      13.1301,
+      77.5731
+    ],
+    [
+      13.1275,
+      77.5748
+    ],
+    [
+      13.1243,
+      77.5776
+    ],
+    [
+      13.121,
+      77.5813
+    ],
+    [
+      13.1186,
+      77.585
+    ],
+    [
+      13.116,
+      77.5872
+    ],
+    [
+      13.1128,
+      77.5911
+    ],
+    [
+      13.1096,
+      77.5934
+    ],
+    [
+      13.106,
+      77.5951
+    ],
+    [
+      13.103,
+      77.5958
+    ],
+    [
+      13.1007,
+      77.5963
+    ]
+  ],
+  "stops": [
+    {
+      "name": "BMSIT&M Campus (sample)",
+      "lat": 13.1344,
+      "lon": 77.5686,
+      "sched_offset_min": 0
+    },
+    {
+      "name": "Stop 2 (sample)",
+      "lat": 13.1275,
+      "lon": 77.5748,
+      "sched_offset_min": 3.5
+    },
+    {
+      "name": "Stop 3 (sample)",
+      "lat": 13.1186,
+      "lon": 77.585,
+      "sched_offset_min": 7
+    },
+    {
+      "name": "Stop 4 (sample)",
+      "lat": 13.1096,
+      "lon": 77.5934,
+      "sched_offset_min": 10.5
+    },
+    {
+      "name": "Yelahanka Bus Stand (sample)",
+      "lat": 13.1007,
+      "lon": 77.5963,
+      "sched_offset_min": 14
+    }
+  ],
+  "buses": [
+    {
+      "id": "KA-01-DEMO",
+      "name": "Demo Bus 1"
+    },
+    {
+      "id": "KA-01-DEMO2",
+      "name": "Demo Bus 2"
+    },
+    {
+      "id": "KA-01-DEMO3",
+      "name": "Demo Bus 3"
+    }
+  ]
+}

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EcoTransit | Smart Public Transport Tracking &amp; Awareness</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🚌%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">🚌</div>
+      <div>
+        <h1>EcoTransit</h1>
+        <p>Smart Public Transport Tracking &amp; Awareness</p>
+      </div>
+    </div>
+    <div class="top-right">
+      <span id="clock" class="clock">--:--:--</span>
+      <span id="conn" class="live off"><i></i><span>connecting</span></span>
+    </div>
+  </header>
+
+  <div class="page">
+    <section class="kpis">
+      <div class="kpi">
+        <div class="kpi-icon bg-green">🚌</div>
+        <div><span class="kpi-label">Buses on route</span><b id="kBuses">0</b></div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-icon bg-blue">⏱️</div>
+        <div><span class="kpi-label" id="kNextLabel">Next bus</span><b id="kNext">-</b></div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-icon bg-teal">🌿</div>
+        <div><span class="kpi-label">CO&#8322; saved (community)</span><b id="kCo2">0 g</b></div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-icon bg-amber">⛽</div>
+        <div><span class="kpi-label">Fuel saved</span><b id="kFuel">0 L</b></div>
+      </div>
+    </section>
+
+    <section class="card routebar">
+      <div class="routebar-head"><h2 id="routeName">Route</h2><span id="routeLen" class="muted"></span></div>
+      <div class="track" id="track"></div>
+    </section>
+
+    <main class="layout">
+      <div class="mapwrap">
+        <div id="map"></div>
+        <div id="toasts"></div>
+        <div class="legend">
+          <span><i class="d occ0"></i>Seats available</span>
+          <span><i class="d occ1"></i>Standing room</span>
+          <span><i class="d occ2"></i>Full</span>
+        </div>
+      </div>
+
+      <aside>
+        <section class="card">
+          <div class="card-head"><h2>Next buses</h2><span class="chip">live ETA</span></div>
+          <label class="field">Your stop
+            <select id="stopSelect"></select>
+          </label>
+          <div id="arrivals"></div>
+        </section>
+
+        <section class="card">
+          <div class="card-head"><h2>Fleet status</h2></div>
+          <div id="fleet"></div>
+        </section>
+
+        <section class="card eco">
+          <div class="card-head"><h2>Your eco impact</h2><span class="chip green">🌿 awareness</span></div>
+          <div class="two">
+            <label class="field">Board at <select id="ecoFrom"></select></label>
+            <label class="field">Get off at <select id="ecoTo"></select></label>
+          </div>
+          <div class="field-label">Without the bus I would have used</div>
+          <div id="modePills" class="pills"></div>
+          <button id="ecoBtn" class="btn">Log my bus trip</button>
+          <div id="ecoResult" class="result" hidden></div>
+
+          <div class="divider"></div>
+          <div class="card-head slim"><h3>Community impact</h3><span id="demoNote" class="chip amber" hidden></span></div>
+          <div class="stats">
+            <div><b id="sTrips">0</b><span>bus trips</span></div>
+            <div><b id="sKm">0</b><span>km by bus</span></div>
+            <div><b id="sCarKm">0</b><span>car-km avoided</span></div>
+          </div>
+          <div class="chart-title">CO&#8322; saved per day (kg)</div>
+          <div id="chart"></div>
+          <div class="chart-title">Where the savings come from</div>
+          <div id="split"></div>
+          <p class="foot">Saving = (CO&#8322; of the vehicle you would have used &minus; your share of the bus) &times; distance. Factors and sources: <code>backend/eco.py</code>.</p>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
