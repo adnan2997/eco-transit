@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#087F5B">
-  <title>EcoTransit · BMSIT&M</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23087F5B'/%3E%3Cpath d='M8 10h16v2H8zm2 4h12v8H10zm2 2v4h8v-4z' fill='white'/%3E%3C/svg%3E">
+  <title>EcoTransit · BMSIT&M Smart Transport Tracking</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23087F5B'/%3E%3Ctext x='50%25' y='68%25' dominant-baseline='middle' text-anchor='middle' font-size='18'%3E🚌%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -13,250 +13,293 @@
 </head>
 <body>
 
-<!-- ═══════════════════════════════════
-     APP ROOT
-═══════════════════════════════════ -->
-<div class="app" id="app">
+  <!-- ════════════════════════════════════════════════
+       APP CONTAINER (Responsive standard aspect ratio)
+       ════════════════════════════════════════════════ -->
+  <div class="app-layout" id="appLayout">
 
-  <!-- ░░░ TOP NAV BAR ░░░ -->
-  <header class="topnav">
-    <div class="topnav-brand">
-      <div class="brand-icon">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="2" y="6" width="20" height="13" rx="3" stroke="currentColor" stroke-width="2"/><path d="M6 6V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2" stroke="currentColor" stroke-width="2"/><circle cx="7" cy="17" r="1.5" fill="currentColor"/><circle cx="17" cy="17" r="1.5" fill="currentColor"/><path d="M2 11h20" stroke="currentColor" stroke-width="1.5"/></svg>
-      </div>
-      <div>
-        <h1 class="brand-name">EcoTransit</h1>
-        <p class="brand-sub">BMSIT&M · Yelahanka</p>
-      </div>
-    </div>
-    <div class="topnav-right">
-      <div class="live-pill" id="livePill">
-        <span class="live-dot"></span>
-        <span id="liveLabel">Live</span>
-      </div>
-      <div class="topnav-clock" id="clock">--:--</div>
-    </div>
-  </header>
-
-  <!-- ░░░ SCROLLABLE BODY ░░░ -->
-  <main class="scroll-body" id="scrollBody">
-
-    <!-- ── ROUTE SELECTOR ── -->
-    <section class="section px">
-      <div class="route-selector-card">
-        <div class="rsc-left">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M3 12h18M3 6h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          <span class="rsc-label">Active Route</span>
-        </div>
-        <select id="routeSelect" class="rsc-select">
-          <option>Loading routes…</option>
-        </select>
-        <svg class="rsc-caret" width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </div>
-    </section>
-
-    <!-- ── ALERTS STRIP ── -->
-    <div id="alertStrip" class="alert-strip px hidden"></div>
-
-    <!-- ── KPI STATS ── -->
-    <section class="section px" id="statsSection">
-      <div class="stats-grid">
-        <div class="stat-card">
-          <div class="stat-icon green">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z" fill="currentColor"/><path d="M17 8l-5 5-3-3" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </div>
-          <div class="stat-body">
-            <span class="stat-label">CO₂ Saved</span>
-            <strong class="stat-value" id="kCo2">—</strong>
-          </div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-icon blue">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </div>
-          <div class="stat-body">
-            <span class="stat-label">Km by Bus</span>
-            <strong class="stat-value" id="sKm">—</strong>
-          </div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-icon amber">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="white" stroke-width="2"/><path d="M8 12l3 3 5-5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </div>
-          <div class="stat-body">
-            <span class="stat-label">Car-km Avoided</span>
-            <strong class="stat-value" id="sCarKm">—</strong>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ── MAP SECTION ── -->
-    <section class="section" id="mapSection">
-      <div class="section-header px">
-        <h2 class="section-title">Live Map</h2>
-        <div class="map-legend-inline">
-          <span class="leg-dot green"></span><span>Free</span>
-          <span class="leg-dot amber"></span><span>Standing</span>
-          <span class="leg-dot red"></span><span>Full</span>
-        </div>
-      </div>
-
-      <!-- Route progress strip -->
-      <div class="track-wrap px" id="trackWrap">
-        <div class="track-meta">
-          <span id="routeName" class="track-name skeleton-text">Loading…</span>
-          <span id="routeLen" class="track-dist"></span>
-        </div>
-        <div class="track" id="track"></div>
-      </div>
-
-      <!-- Map card -->
-      <div class="map-card">
-        <div id="map"></div>
-        <div id="toastsOverlay" class="toasts-overlay"></div>
-      </div>
-    </section>
-
-    <!-- ── BROWSE BY ACTIVITY ── -->
-    <section class="section px">
-      <h2 class="section-title">Browse by Activity</h2>
-      <div class="activity-row" id="activityRow">
-        <button class="act-card active" data-idx="0">
-          <div class="act-icon green">
+    <!-- ── TOP NAVIGATION BAR ── -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-logo">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="2" y="6" width="20" height="13" rx="3" stroke="currentColor" stroke-width="2"/><path d="M6 6V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2" stroke="currentColor" stroke-width="2"/><circle cx="7" cy="17" r="1.5" fill="currentColor"/><circle cx="17" cy="17" r="1.5" fill="currentColor"/><path d="M2 11h20" stroke="currentColor" stroke-width="1.5"/></svg>
           </div>
-          <span>Bus</span>
-        </button>
-        <button class="act-card" data-idx="1">
-          <div class="act-icon blue">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="5" r="2" stroke="currentColor" stroke-width="2"/><path d="M9 10l1 5 2-3 2 3 1-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 20l2-4M17 20l-2-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <div>
+            <h1 class="brand-title">EcoTransit</h1>
+            <p class="brand-subtitle">BMSIT&amp;M · Yelahanka College Transit</p>
           </div>
-          <span>Walking</span>
-        </button>
-        <button class="act-card" data-idx="2">
-          <div class="act-icon teal">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 2a7 7 0 0 1 7 7c0 5-7 13-7 13S5 14 5 9a7 7 0 0 1 7-7z" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9" r="2.5" stroke="currentColor" stroke-width="2"/></svg>
-          </div>
-          <span>Eco Routes</span>
-        </button>
-        <button class="act-card" data-idx="3">
-          <div class="act-icon purple">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="8" height="8" rx="1.5" stroke="currentColor" stroke-width="2"/><rect x="13" y="3" width="8" height="8" rx="1.5" stroke="currentColor" stroke-width="2"/><rect x="3" y="13" width="8" height="8" rx="1.5" stroke="currentColor" stroke-width="2"/><rect x="13" y="13" width="8" height="8" rx="1.5" stroke="currentColor" stroke-width="2"/></svg>
-          </div>
-          <span>All Routes</span>
-        </button>
-      </div>
-    </section>
-
-    <!-- ── YOUR STOP ── -->
-    <section class="section px">
-      <div class="section-header">
-        <h2 class="section-title">Your Stop</h2>
-        <span class="chip-badge" id="nextBusBadge"></span>
-      </div>
-      <div class="stop-selector-card">
-        <div class="ssc-icon">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 2a7 7 0 0 1 7 7c0 5-7 13-7 13S5 14 5 9a7 7 0 0 1 7-7z" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9" r="2.5" stroke="currentColor" stroke-width="2"/></svg>
         </div>
-        <select id="stopSelect" class="ssc-select"></select>
-        <svg class="ssc-caret" width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </div>
 
-      <!-- Arrivals list -->
-      <div id="arrivals" class="arrivals-wrap">
-        <!-- skeleton -->
-        <div class="arrival-skeleton"></div>
-        <div class="arrival-skeleton short"></div>
-      </div>
-    </section>
-
-    <!-- ── FLEET STATUS ── -->
-    <section class="section px">
-      <div class="section-header">
-        <h2 class="section-title">Fleet Status</h2>
-        <span id="kBuses" class="chip-badge">0 active</span>
-      </div>
-      <div id="fleet" class="fleet-wrap">
-        <div class="arrival-skeleton"></div>
-        <div class="arrival-skeleton"></div>
-      </div>
-    </section>
-
-    <!-- ── ECO IMPACT ── -->
-    <section class="section px eco-section" id="ecoSection">
-      <div class="section-header">
-        <h2 class="section-title">Your Eco Impact</h2>
-        <span class="chip-badge green">🌿 Log trip</span>
-      </div>
-
-      <div class="eco-selectors">
-        <div class="field-group">
-          <label class="field-label">Board at</label>
-          <select id="ecoFrom" class="field-select"></select>
-        </div>
-        <div class="field-group">
-          <label class="field-label">Get off at</label>
-          <select id="ecoTo" class="field-select"></select>
+        <div class="topbar-actions">
+          <div class="live-status" id="liveStatus">
+            <span class="pulse-dot" id="liveDot"></span>
+            <span id="liveStatusText" class="live-label">LIVE TRACKING</span>
+          </div>
+          <div class="clock-display" id="clock">--:--</div>
         </div>
       </div>
+    </header>
 
-      <label class="field-label" style="margin-bottom:10px">Without the bus I would have used</label>
-      <div id="modePills" class="mode-pills"></div>
-      <button id="ecoBtn" class="cta-btn">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12l7 7 7-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        Log my bus trip
+    <!-- ── MAIN DASHBOARD GRID ── -->
+    <div class="dashboard-container">
+
+      <!-- ═════════ LEFT COLUMN: MAP & ROUTE CONTROLS ═════════ -->
+      <main class="dash-left">
+
+        <!-- Route selector bar -->
+        <section class="card route-bar-card">
+          <div class="route-select-group">
+            <span class="route-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 12h18M3 6h18M3 18h18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+            </span>
+            <div class="route-select-info">
+              <label for="routeSelect" class="route-select-label">SELECT CAMPUS ROUTE</label>
+              <select id="routeSelect" class="route-select-control">
+                <option>Loading routes…</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <!-- Alerts Container -->
+        <div id="alertsContainer" class="alerts-container"></div>
+
+        <!-- Live Map Card -->
+        <section class="card map-card-section" id="mapSection">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Explore on Map</h2>
+              <span id="routeLen" class="card-subtitle">-- km · -- stops</span>
+            </div>
+            <div class="occupancy-legend">
+              <span class="leg-item"><i class="leg-dot occ-green"></i>Seats Free</span>
+              <span class="leg-item"><i class="leg-dot occ-amber"></i>Standing</span>
+              <span class="leg-item"><i class="leg-dot occ-red"></i>Full</span>
+            </div>
+          </div>
+
+          <!-- Progress track on route -->
+          <div class="track-container" id="trackContainer">
+            <div class="track-header">
+              <span id="routeName" class="track-route-title">BMSIT&amp;M Route</span>
+              <span id="busCountBadge" class="badge badge-route">0 buses active</span>
+            </div>
+            <div class="track" id="track"></div>
+          </div>
+
+          <!-- Interactive Leaflet Map -->
+          <div class="map-viewport-wrapper">
+            <div id="map"></div>
+            <div id="mapToasts" class="map-toasts"></div>
+          </div>
+        </section>
+
+        <!-- Browse by Activity Categories -->
+        <section class="card activity-section">
+          <h2 class="card-title" style="margin-bottom:12px;">Browse by Activity</h2>
+          <div class="activity-grid">
+            <button class="activity-btn active" data-filter="all">
+              <div class="act-icon bg-green">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="2" y="6" width="20" height="13" rx="3" stroke="currentColor" stroke-width="2"/><path d="M6 6V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2" stroke="currentColor" stroke-width="2"/><circle cx="7" cy="17" r="1.5" fill="currentColor"/><circle cx="17" cy="17" r="1.5" fill="currentColor"/><path d="M2 11h20" stroke="currentColor" stroke-width="1.5"/></svg>
+              </div>
+              <span class="act-title">Bus</span>
+              <span class="act-desc">Active routes</span>
+            </button>
+
+            <button class="activity-btn" data-filter="walk">
+              <div class="act-icon bg-blue">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="5" r="2" stroke="currentColor" stroke-width="2"/><path d="M9 10l1 5 2-3 2 3 1-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 20l2-4M17 20l-2-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              </div>
+              <span class="act-title">Walking</span>
+              <span class="act-desc">To next stop</span>
+            </button>
+
+            <button class="activity-btn" data-filter="eco">
+              <div class="act-icon bg-teal">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 2C8 2 5 5 5 9c0 2.4 1.1 4.5 2.8 5.9L12 22l4.2-7.1A7 7 0 0 0 12 2z" fill="currentColor" opacity=".2"/><path d="M12 2a7 7 0 1 1 0 14A7 7 0 0 1 12 2z" stroke="currentColor" stroke-width="2"/><path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <span class="act-title">Eco Routes</span>
+              <span class="act-desc">CO₂ low impact</span>
+            </button>
+
+            <button class="activity-btn" data-filter="allroutes">
+              <div class="act-icon bg-purple">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="8" height="8" rx="2" stroke="currentColor" stroke-width="2"/><rect x="13" y="3" width="8" height="8" rx="2" stroke="currentColor" stroke-width="2"/><rect x="3" y="13" width="8" height="8" rx="2" stroke="currentColor" stroke-width="2"/><rect x="13" y="13" width="8" height="8" rx="2" stroke="currentColor" stroke-width="2"/></svg>
+              </div>
+              <span class="act-title">All Routes</span>
+              <span class="act-desc">Campus network</span>
+            </button>
+          </div>
+        </section>
+
+      </main>
+
+      <!-- ═════════ RIGHT COLUMN: STATS, ARRIVALS, FLEET, ECO ═════════ -->
+      <aside class="dash-right">
+
+        <!-- Environmental Impact Strip (3 stats) -->
+        <section class="card impact-stats-card">
+          <h2 class="card-title-sm">Environmental Impact</h2>
+          <div class="stats-three-grid">
+            <div class="stat-box">
+              <div class="stat-box-icon green">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm1 14.5h-2v-6h2v6zm0-8h-2V6.5h2V8.5z" fill="currentColor"/></svg>
+              </div>
+              <div>
+                <span class="stat-box-label">CO₂ SAVED</span>
+                <strong class="stat-box-val" id="kCo2">0 g</strong>
+              </div>
+            </div>
+
+            <div class="stat-box">
+              <div class="stat-box-icon blue">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <div>
+                <span class="stat-box-label">BUS KM</span>
+                <strong class="stat-box-val" id="sKm">0 km</strong>
+              </div>
+            </div>
+
+            <div class="stat-box">
+              <div class="stat-box-icon amber">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              </div>
+              <div>
+                <span class="stat-box-label">CAR-KM AVOIDED</span>
+                <strong class="stat-box-val" id="sCarKm">0 km</strong>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Your Stop / Next Arrivals Card -->
+        <section class="card stop-card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Your Stop</h2>
+              <span class="card-subtitle">Real-time arrival prediction</span>
+            </div>
+            <span class="badge badge-eta" id="kNextBadge">Calculating…</span>
+          </div>
+
+          <div class="stop-select-wrap">
+            <svg class="stop-pin-icon" width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 2a7 7 0 0 1 7 7c0 5-7 13-7 13S5 14 5 9a7 7 0 0 1 7-7z" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9" r="2.5" stroke="currentColor" stroke-width="2"/></svg>
+            <select id="stopSelect" class="stop-dropdown"></select>
+            <svg class="dropdown-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+
+          <div id="arrivals" class="arrivals-list">
+            <div class="loading-state">Loading arrival times…</div>
+          </div>
+        </section>
+
+        <!-- Fleet Status Card -->
+        <section class="card fleet-card-section">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Fleet Status</h2>
+              <span class="card-subtitle">Active college buses on duty</span>
+            </div>
+            <span id="kBusesBadge" class="badge badge-neutral">0 active</span>
+          </div>
+
+          <div id="fleet" class="fleet-list">
+            <div class="loading-state">Checking live buses…</div>
+          </div>
+        </section>
+
+        <!-- Your Eco Impact & Trip Logger -->
+        <section class="card eco-card" id="ecoSection">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Your Eco Impact</h2>
+              <span class="card-subtitle">Log your commute to track carbon savings</span>
+            </div>
+            <span class="badge badge-green">🌿 Eco Logger</span>
+          </div>
+
+          <div class="eco-fields-row">
+            <div class="field-item">
+              <label class="field-label">BOARD AT</label>
+              <select id="ecoFrom" class="field-select"></select>
+            </div>
+            <div class="field-item">
+              <label class="field-label">GET OFF AT</label>
+              <select id="ecoTo" class="field-select"></select>
+            </div>
+          </div>
+
+          <label class="field-label" style="margin-top:10px; margin-bottom:6px;">WITHOUT THE BUS I WOULD HAVE USED</label>
+          <div id="modePills" class="mode-pills-row"></div>
+
+          <button id="ecoBtn" class="btn-primary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12l7 7 7-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Log My Bus Trip
+          </button>
+          <div id="ecoResult" class="eco-result" hidden></div>
+
+          <div class="card-divider"></div>
+
+          <div class="community-impact-wrap">
+            <h3 class="card-title-sm">Community Savings</h3>
+            <div class="community-stats-grid">
+              <div class="cstat-item">
+                <strong id="sTrips">0</strong>
+                <span>Bus trips</span>
+              </div>
+              <div class="cstat-item">
+                <strong id="sKm2">0</strong>
+                <span>Km travelled</span>
+              </div>
+              <div class="cstat-item">
+                <strong id="sCarKm2">0</strong>
+                <span>Car-km saved</span>
+              </div>
+            </div>
+
+            <div class="chart-header">
+              <span>CO₂ SAVED PER DAY (KG)</span>
+            </div>
+            <div id="chart" class="chart-container"></div>
+
+            <div class="chart-header" style="margin-top:12px;">
+              <span>SAVINGS BY ALTERNATIVE MODE</span>
+            </div>
+            <div id="split" class="split-container"></div>
+            <p class="eco-footnote">Saving = (CO₂ emission of replaced vehicle &minus; bus share) &times; distance.</p>
+          </div>
+        </section>
+
+      </aside>
+    </div><!-- /dashboard-container -->
+
+    <!-- Mobile-only Bottom Navigation -->
+    <nav class="bottom-nav" id="bottomNav">
+      <button class="bnav-btn active" data-target="mapSection">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M3 12L12 4l9 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 10v9a1 1 0 0 0 1 1h4v-5h4v5h4a1 1 0 0 0 1-1v-9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Home</span>
       </button>
-      <div id="ecoResult" class="eco-result-card" hidden></div>
+      <button class="bnav-btn" data-target="routeSelect">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span>Routes</span>
+      </button>
+      <button class="bnav-btn bnav-eco-fab" data-target="ecoSection">
+        <div class="eco-fab-circle">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 2C8 2 5 5 5 9c0 2.4 1.1 4.5 2.8 5.9L12 22l4.2-7.1A7 7 0 0 0 12 2z" fill="currentColor" opacity=".2"/><path d="M12 2a7 7 0 1 1 0 14A7 7 0 0 1 12 2z" stroke="currentColor" stroke-width="2"/><path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <span>Eco</span>
+      </button>
+      <button class="bnav-btn" data-target="mapSection">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span>Tracking</span>
+      </button>
+    </nav>
 
-      <div class="divider"></div>
-      <h3 class="section-sub-title">Community Impact</h3>
-      <div class="community-stats">
-        <div class="cstat"><strong id="sTrips">0</strong><span>Bus trips</span></div>
-        <div class="cstat"><strong id="sKmC">0</strong><span>Km by bus</span></div>
-        <div class="cstat"><strong id="sCarKmC">0</strong><span>Car-km avoided</span></div>
-      </div>
+  </div><!-- /app-layout -->
 
-      <label class="field-label" style="margin-top:16px;margin-bottom:8px">CO₂ saved per day (kg)</label>
-      <div id="chart" class="chart-wrap"></div>
-
-      <label class="field-label" style="margin-top:16px;margin-bottom:8px">Source breakdown</label>
-      <div id="split" class="split-wrap"></div>
-      <p class="eco-footnote">Saving = (CO₂ of alternative vehicle − your bus share) × distance.</p>
-    </section>
-
-    <div class="scroll-spacer"></div>
-  </main><!-- /scroll-body -->
-
-  <!-- ░░░ BOTTOM NAV ░░░ -->
-  <nav class="bottom-nav" id="bottomNav">
-    <button class="bnav-item active" data-tab="home">
-      <svg class="bnav-icon" viewBox="0 0 24 24" fill="none"><path d="M3 12L12 4l9 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 10v9a1 1 0 0 0 1 1h4v-5h4v5h4a1 1 0 0 0 1-1v-9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <span>Home</span>
-    </button>
-    <button class="bnav-item" data-tab="routes">
-      <svg class="bnav-icon" viewBox="0 0 24 24" fill="none"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      <span>Routes</span>
-    </button>
-    <button class="bnav-item eco-fab-item" data-tab="eco">
-      <div class="eco-fab">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 2C8 2 5 5 5 9c0 2.4 1.1 4.5 2.8 5.9L12 22l4.2-7.1A7 7 0 0 0 12 2z" fill="currentColor" opacity=".2"/><path d="M12 2a7 7 0 1 1 0 14A7 7 0 0 1 12 2z" stroke="currentColor" stroke-width="2"/><path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </div>
-      <span>Eco</span>
-    </button>
-    <button class="bnav-item" data-tab="track">
-      <svg class="bnav-icon" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1l2.1-2.1M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      <span>Tracking</span>
-    </button>
-    <button class="bnav-item" data-tab="settings">
-      <svg class="bnav-icon" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" stroke="currentColor" stroke-width="2"/></svg>
-      <span>Settings</span>
-    </button>
-  </nav>
-
-</div><!-- /app -->
-
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="app.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>
