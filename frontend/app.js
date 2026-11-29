@@ -1,7 +1,7 @@
 "use strict";
 /**
- * EcoTransit — Commuter & College Transport Tracker
- * Pure Vanilla JS frontend.
+ * EcoTransit — Mobile-First Public Transportation Tracking
+ * BMSIT&M College Transit System
  */
 
 const POLL_MS = 3000;
@@ -11,14 +11,49 @@ const MODE_COLOR = { car_petrol: "#1D4ED8", two_wheeler: "#D97706", auto_ricksha
 const ALERT_ICON = { delay: "⏰", crowding: "👥", signal_lost: "📡", off_route: "🧭" };
 const OCC_LABEL = ["Seats Available", "Standing Room", "Full"];
 
+// Official BMSIT&M Route Coordinators from College Transport Schedule
+const ROUTE_DIRECTORY = [
+  {
+    num: "Route 02",
+    title: "Shanthi Nagar / MG Road → BMSIT&M",
+    timing: "7:05 AM – 8:20 AM",
+    coord: "Mrs. Manju C",
+    phone: "7411470092"
+  },
+  {
+    num: "Route 03",
+    title: "Devegowda Petrol Bunk → BMSIT&M",
+    timing: "6:50 AM – 8:20 AM",
+    coord: "Mr. Lokesh",
+    phone: "9901291639"
+  },
+  {
+    num: "Route 04",
+    title: "Uttarahalli Bus Stand → BMSIT&M",
+    timing: "6:57 AM – 8:20 AM",
+    coord: "Dr. Varun VL",
+    phone: "9742455132"
+  },
+  {
+    num: "Route 09",
+    title: "8th Mile Bus Stop → BMSIT&M",
+    timing: "7:20 AM – 8:20 AM",
+    coord: "Mr. Raju",
+    phone: "9632487736"
+  }
+];
+
 const S = {
   routes: [],
   route: null,
-  map: null,
-  routeLine: null,
-  routeLineWhite: null,
+  routeIndex: 0,
+  mainMap: null,
+  miniMap: null,
+  mainPolyline: null,
+  mainPolylineWhite: null,
+  miniPolyline: null,
   markers: {},
-  markerKey: {},
+  miniMarkers: {},
   stopMarkers: {},
   tbus: {},
   colors: {},
@@ -27,7 +62,7 @@ const S = {
   modeLabels: {},
   polling: false,
   auto: true,
-  activeFilter: "all"
+  currentStopId: null
 };
 
 const $ = (id) => document.getElementById(id);
@@ -35,7 +70,6 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const shortName = (n) => String(n).replace(/^Demo\s+/i, "");
 const fmtCo2 = (g) => (g < 1000 ? Math.round(g) + " g" : (g / 1000).toFixed(2) + " kg");
-const fmtKm = (km) => Number(km).toFixed(1) + " km";
 
 async function api(url, opts) {
   const r = await fetch(url, opts);
@@ -68,88 +102,220 @@ function setNum(el, to, fmt) {
 }
 
 function setConn(ok) {
-  const box = $("liveStatus");
-  const txt = $("liveStatusText");
-  if (!box || !txt) return;
-  box.className = "live-status" + (ok ? "" : " offline");
-  txt.textContent = ok ? "LIVE TRACKING" : "OFFLINE";
+  const pill = $("livePill");
+  const txt = $("liveText");
+  if (!pill || !txt) return;
+  pill.className = "live-pill" + (ok ? "" : " offline");
+  txt.textContent = ok ? "LIVE" : "OFFLINE";
 }
 
-function tickClock() {
-  const el = $("clock");
-  if (!el) return;
+function updateStatusClock() {
   const now = new Date();
-  el.textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const timeStr = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  if ($("statusClock")) $("statusClock").textContent = timeStr;
+
+  const hr = now.getHours();
+  let greeting = "Good evening 👋";
+  if (hr < 12) greeting = "Good morning 👋";
+  else if (hr < 17) greeting = "Good afternoon 👋";
+  if ($("greetingTime")) $("greetingTime").textContent = greeting;
 }
 
 /* ══════════════════════════════════════════════════
-   INITIALIZATION
+   NAVIGATION & TAB SWITCHING
+   ══════════════════════════════════════════════════ */
+function initTabNavigation() {
+  document.querySelectorAll(".dock-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const tabId = btn.dataset.tab;
+      switchTab(tabId);
+    });
+  });
+
+  const openFullMapBtn = $("openFullMapBtn");
+  if (openFullMapBtn) {
+    openFullMapBtn.addEventListener("click", () => switchTab("tab-map"));
+  }
+
+  const quickLogBtn = $("quickLogBtn");
+  if (quickLogBtn) {
+    quickLogBtn.addEventListener("click", () => switchTab("tab-eco"));
+  }
+
+  const mapRecenterBtn = $("mapRecenterBtn");
+  if (mapRecenterBtn) {
+    mapRecenterBtn.addEventListener("click", () => {
+      if (S.mainMap && S.mainPolyline) {
+        S.mainMap.fitBounds(S.mainPolyline.getBounds(), { padding: [40, 40] });
+      }
+    });
+  }
+}
+
+function switchTab(tabId) {
+  document.querySelectorAll(".tab-screen").forEach((s) => s.classList.remove("active"));
+  document.querySelectorAll(".dock-btn").forEach((b) => b.classList.remove("active"));
+
+  const targetScreen = $(tabId);
+  if (targetScreen) targetScreen.classList.add("active");
+
+  const activeBtn = document.querySelector(`.dock-btn[data-tab="${tabId}"]`);
+  if (activeBtn) activeBtn.classList.add("active");
+
+  // Invalidate Leaflet maps when shown
+  if (tabId === "tab-map" && S.mainMap) {
+    setTimeout(() => {
+      S.mainMap.invalidateSize();
+      if (S.mainPolyline) S.mainMap.fitBounds(S.mainPolyline.getBounds(), { padding: [40, 40] });
+    }, 150);
+  } else if (tabId === "tab-home" && S.miniMap) {
+    setTimeout(() => {
+      S.miniMap.invalidateSize();
+      if (S.miniPolyline) S.miniMap.fitBounds(S.miniPolyline.getBounds(), { padding: [20, 20] });
+    }, 150);
+  }
+}
+
+/* ══════════════════════════════════════════════════
+   APP INITIALIZATION
    ══════════════════════════════════════════════════ */
 async function init() {
-  tickClock();
-  setInterval(tickClock, 1000);
+  updateStatusClock();
+  setInterval(updateStatusClock, 1000);
 
-  initBottomNav();
-  initActivityButtons();
+  initTabNavigation();
+  initSearch();
+  renderRoutesDirectory();
 
   const routes = await api("/api/routes");
   if (!routes || !routes.length) {
-    const arr = $("arrivals");
-    if (arr) arr.innerHTML = '<div class="empty-state">No routes configured. Run database seed.</div>';
+    if ($("sheetArrivalsList")) {
+      $("sheetArrivalsList").innerHTML = '<div class="empty-state">No route configured. Run database seed.</div>';
+    }
     return;
   }
   S.routes = routes;
 
-  // Build route selector dropdown
-  const rsel = $("routeSelect");
-  if (rsel) {
-    rsel.innerHTML = routes.map((r, i) =>
-      `<option value="${i}">${esc(r.name)}</option>`).join("");
-    rsel.addEventListener("change", () => switchRoute(+rsel.value));
-  }
+  renderRoutePills();
+  initRouteDropdowns();
 
   await switchRoute(0);
   await buildModes();
 
-  const ecoBtn = $("ecoBtn");
-  if (ecoBtn) ecoBtn.addEventListener("click", logTrip);
+  const submitBtn = $("submitEcoTripBtn");
+  if (submitBtn) submitBtn.addEventListener("click", logTrip);
 
-  const stopSel = $("stopSelect");
-  if (stopSel) {
-    stopSel.addEventListener("change", () => userSelect(+stopSel.value));
+  const quickStopSel = $("quickStopSelect");
+  if (quickStopSel) {
+    quickStopSel.addEventListener("change", () => userSelect(+quickStopSel.value));
   }
 
-  // Poll server
+  // Poll telemetry
   poll();
   setInterval(poll, POLL_MS);
 }
 
-function initBottomNav() {
-  document.querySelectorAll(".bnav-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll(".bnav-btn").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      const targetId = btn.dataset.target;
-      const el = $(targetId);
-      if (el) {
-        el.scrollIntoView({ behavior: "smooth", block: "start" });
-      }
+/* ══════════════════════════════════════════════════
+   SEARCH COMPONENT
+   ══════════════════════════════════════════════════ */
+function initSearch() {
+  const input = $("homeSearchInput");
+  const dropdown = $("searchResultsDropdown");
+  const clearBtn = $("searchClearBtn");
+  if (!input || !dropdown) return;
+
+  input.addEventListener("input", () => {
+    const q = input.value.trim().toLowerCase();
+    if (clearBtn) clearBtn.classList.toggle("hidden", !q);
+
+    if (!q) {
+      dropdown.classList.add("hidden");
+      dropdown.innerHTML = "";
+      return;
+    }
+
+    const matches = [];
+    S.routes.forEach((route, rIdx) => {
+      route.stops.forEach((stop) => {
+        if (stop.name.toLowerCase().includes(q)) {
+          matches.push({ stop, route, rIdx });
+        }
+      });
     });
+
+    if (!matches.length) {
+      dropdown.innerHTML = '<div class="empty-state" style="padding:10px;">No matching stops found</div>';
+      dropdown.classList.remove("hidden");
+      return;
+    }
+
+    dropdown.innerHTML = matches.slice(0, 5).map((m) => `
+      <div class="search-item" data-ridx="${m.rIdx}" data-stopid="${m.stop.id}">
+        <span class="search-item-icon">🚏</span>
+        <div class="search-item-info">
+          <div class="search-item-title">${esc(m.stop.name)}</div>
+          <div class="search-item-sub">${esc(m.route.name)}</div>
+        </div>
+      </div>`).join("");
+
+    dropdown.querySelectorAll(".search-item").forEach((item) => {
+      item.addEventListener("click", async () => {
+        const rIdx = +item.dataset.ridx;
+        const stopId = +item.dataset.stopid;
+        input.value = "";
+        if (clearBtn) clearBtn.classList.add("hidden");
+        dropdown.classList.add("hidden");
+
+        if (rIdx !== S.routeIndex) await switchRoute(rIdx);
+        userSelect(stopId);
+        switchTab("tab-map");
+      });
+    });
+
+    dropdown.classList.remove("hidden");
   });
+
+  if (clearBtn) {
+    clearBtn.addEventListener("click", () => {
+      input.value = "";
+      clearBtn.classList.add("hidden");
+      dropdown.classList.add("hidden");
+    });
+  }
 }
 
-function initActivityButtons() {
-  document.querySelectorAll(".activity-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll(".activity-btn").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      S.activeFilter = btn.dataset.filter || "all";
-      // Visually react or center on route
-      if (S.map && S.routeLine) {
-        S.map.fitBounds(S.routeLine.getBounds(), { padding: [30, 30] });
-      }
+/* ══════════════════════════════════════════════════
+   ROUTE PILLS & DROPDOWNS
+   ══════════════════════════════════════════════════ */
+function renderRoutePills() {
+  const container = $("routePillsScroll");
+  if (!container) return;
+
+  container.innerHTML = S.routes.map((r, i) => {
+    const label = r.name.match(/Route\s*\d+/i)?.[0] || `Route ${i + 1}`;
+    return `<button class="route-pill${i === S.routeIndex ? " active" : ""}" data-idx="${i}">
+      🚌 ${esc(label)}
+    </button>`;
+  }).join("");
+
+  container.querySelectorAll(".route-pill").forEach((pill) => {
+    pill.addEventListener("click", () => {
+      const idx = +pill.dataset.idx;
+      switchRoute(idx);
     });
   });
+
+  if ($("totalRoutesBadge")) {
+    $("totalRoutesBadge").textContent = `${S.routes.length} Active Routes`;
+  }
+}
+
+function initRouteDropdowns() {
+  const mapSel = $("mapRouteSelect");
+  if (mapSel) {
+    mapSel.innerHTML = S.routes.map((r, i) => `<option value="${i}">${esc(r.name)}</option>`).join("");
+    mapSel.addEventListener("change", () => switchRoute(+mapSel.value));
+  }
 }
 
 /* ══════════════════════════════════════════════════
@@ -159,87 +325,99 @@ async function switchRoute(idx) {
   const route = S.routes[idx];
   if (!route) return;
   S.route = route;
+  S.routeIndex = idx;
   S.auto = true;
 
-  if ($("routeName")) $("routeName").textContent = route.name;
-  if ($("routeLen")) {
-    $("routeLen").textContent = (route.length_m / 1000).toFixed(1) + " km · " + route.stops.length + " stops";
+  document.querySelectorAll(".route-pill").forEach((p, i) => {
+    p.classList.toggle("active", i === idx);
+  });
+
+  if ($("mapRouteSelect")) $("mapRouteSelect").value = idx;
+  if ($("previewRouteName")) $("previewRouteName").textContent = route.name;
+  if ($("sheetRouteTitle")) $("sheetRouteTitle").textContent = route.name;
+
+  const shortRouteTag = route.name.match(/Route\s*\d+/i)?.[0] || "CAMPUS";
+  if ($("heroRouteBadge")) $("heroRouteBadge").textContent = shortRouteTag.toUpperCase();
+
+  // Reset markers
+  if (S.mainMap) {
+    Object.values(S.markers).forEach((m) => S.mainMap.removeLayer(m));
+    Object.values(S.stopMarkers).forEach((m) => S.mainMap.removeLayer(m));
+    if (S.mainPolyline) S.mainMap.removeLayer(S.mainPolyline);
+    if (S.mainPolylineWhite) S.mainMap.removeLayer(S.mainPolylineWhite);
+  }
+  if (S.miniMap) {
+    Object.values(S.miniMarkers).forEach((m) => S.miniMap.removeLayer(m));
+    if (S.miniPolyline) S.miniMap.removeLayer(S.miniPolyline);
   }
 
-  // Clear existing map markers & lines
-  if (S.map) {
-    Object.values(S.markers).forEach((m) => S.map.removeLayer(m));
-    Object.values(S.stopMarkers).forEach((m) => S.map.removeLayer(m));
-    if (S.routeLine) S.map.removeLayer(S.routeLine);
-    if (S.routeLineWhite) S.map.removeLayer(S.routeLineWhite);
-  }
-  if ($("track")) $("track").innerHTML = "";
   S.markers = {};
-  S.markerKey = {};
+  S.miniMarkers = {};
   S.stopMarkers = {};
   S.tbus = {};
   S.colors = {};
 
-  if (!S.map) {
-    buildMap();
+  if (!S.mainMap) {
+    buildMainMap();
   } else {
-    addRouteToMap();
+    drawRouteOnMainMap();
+  }
+
+  if (!S.miniMap) {
+    buildMiniMap();
+  } else {
+    drawRouteOnMiniMap();
   }
 
   buildTrack();
 
-  const opts = route.stops.map((s, i) =>
-    `<option value="${s.id}">${i + 1}. ${esc(s.name)}</option>`).join("");
-
-  if ($("stopSelect")) $("stopSelect").innerHTML = opts;
-  if ($("ecoFrom")) $("ecoFrom").innerHTML = opts;
-  if ($("ecoTo")) {
-    $("ecoTo").innerHTML = opts;
-    $("ecoTo").selectedIndex = route.stops.length - 1;
+  const stopOpts = route.stops.map((s, i) => `<option value="${s.id}">${i + 1}. ${esc(s.name)}</option>`).join("");
+  if ($("quickStopSelect")) $("quickStopSelect").innerHTML = stopOpts;
+  if ($("ecoFromStop")) $("ecoFromStop").innerHTML = stopOpts;
+  if ($("ecoToStop")) {
+    $("ecoToStop").innerHTML = stopOpts;
+    $("ecoToStop").selectedIndex = route.stops.length - 1;
   }
 
   selectStop(route.stops[0].id, false);
-
-  if ($("arrivals")) $("arrivals").innerHTML = '<div class="loading-state">Updating arrivals…</div>';
-  if ($("fleet")) $("fleet").innerHTML = '<div class="loading-state">Updating fleet…</div>';
 }
 
 /* ══════════════════════════════════════════════════
-   LEAFLET MAP
+   LEAFLET MAP CREATION
    ══════════════════════════════════════════════════ */
-function buildMap() {
-  S.map = L.map("map", { zoomControl: false });
-  L.control.zoom({ position: "topright" }).addTo(S.map);
+function buildMainMap() {
+  S.mainMap = L.map("mainMap", { zoomControl: false });
+  L.control.zoom({ position: "bottomright" }).addTo(S.mainMap);
 
   L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
     subdomains: "abcd",
     maxZoom: 19,
-    attribution: "&copy; OpenStreetMap &copy; CARTO",
-  }).addTo(S.map);
+    attribution: "&copy; CARTO &copy; OpenStreetMap"
+  }).addTo(S.mainMap);
 
-  addRouteToMap();
+  drawRouteOnMainMap();
 }
 
-function addRouteToMap() {
+function drawRouteOnMainMap() {
   if (!S.route || !S.route.points || !S.route.points.length) return;
 
-  S.routeLineWhite = L.polyline(S.route.points, {
+  S.mainPolylineWhite = L.polyline(S.route.points, {
     color: "#ffffff",
-    weight: 10,
-    opacity: 0.9,
+    weight: 9,
+    opacity: 0.95,
     lineCap: "round"
-  }).addTo(S.map);
+  }).addTo(S.mainMap);
 
-  S.routeLine = L.polyline(S.route.points, {
+  S.mainPolyline = L.polyline(S.route.points, {
     color: "#087F5B",
     weight: 5.5,
     opacity: 0.95,
     lineCap: "round"
-  }).addTo(S.map);
+  }).addTo(S.mainMap);
 
-  S.map.fitBounds(S.routeLine.getBounds(), { padding: [35, 35] });
+  S.mainMap.fitBounds(S.mainPolyline.getBounds(), { padding: [35, 35] });
 
-  // Add stop markers
+  // Add stops to main map
   S.route.stops.forEach((s, i) => {
     const icon = L.divIcon({
       className: "",
@@ -247,16 +425,52 @@ function addRouteToMap() {
       iconSize: [0, 0]
     });
     const m = L.marker([s.lat, s.lon], { icon, zIndexOffset: 100 })
-      .addTo(S.map)
-      .bindTooltip(esc(s.name), { direction: "top", offset: [0, -14] });
+      .addTo(S.mainMap)
+      .bindTooltip(esc(s.name), { direction: "top", offset: [0, -12] });
 
     m.on("click", () => userSelect(s.id));
     S.stopMarkers[s.id] = m;
   });
 }
 
+function buildMiniMap() {
+  const container = $("homeMiniMap");
+  if (!container) return;
+
+  S.miniMap = L.map("homeMiniMap", {
+    zoomControl: false,
+    dragging: false,
+    touchZoom: false,
+    scrollWheelZoom: false,
+    doubleClickZoom: false
+  });
+
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+    subdomains: "abcd",
+    maxZoom: 19
+  }).addTo(S.miniMap);
+
+  drawRouteOnMiniMap();
+}
+
+function drawRouteOnMiniMap() {
+  if (!S.miniMap || !S.route || !S.route.points || !S.route.points.length) return;
+
+  S.miniPolyline = L.polyline(S.route.points, {
+    color: "#087F5B",
+    weight: 4.5,
+    opacity: 0.95,
+    lineCap: "round"
+  }).addTo(S.miniMap);
+
+  S.miniMap.fitBounds(S.miniPolyline.getBounds(), { padding: [15, 15] });
+}
+
+/* ══════════════════════════════════════════════════
+   ROUTE TRACK (HORIZONTAL TIMELINE)
+   ══════════════════════════════════════════════════ */
 function buildTrack() {
-  const track = $("track");
+  const track = $("mainTrack");
   if (!track || !S.route) return;
   const total = S.route.length_m;
   const n = S.route.stops.length;
@@ -276,7 +490,7 @@ function buildTrack() {
 }
 
 /* ══════════════════════════════════════════════════
-   STOP & USER SELECTION
+   STOP SELECTION & TELEMETRY
    ══════════════════════════════════════════════════ */
 function userSelect(id) {
   S.auto = false;
@@ -289,15 +503,16 @@ function autoPickStop(buses) {
   if (!running.length) return;
   const rear = Math.min(...running.map((b) => b.progress_m));
   const next = S.route.stops.find((s) => s.dist_m > rear + 15) || S.route.stops[S.route.stops.length - 1];
-  const stopSel = $("stopSelect");
-  if (stopSel && +stopSel.value !== next.id) {
-    selectStop(next.id, false);
-  }
+  selectStop(next.id, false);
 }
 
 function selectStop(id, refresh = true) {
-  const stopSel = $("stopSelect");
-  if (stopSel) stopSel.value = id;
+  S.currentStopId = id;
+  const stop = S.route.stops.find((s) => s.id === +id);
+
+  if ($("quickStopSelect")) $("quickStopSelect").value = id;
+  if ($("heroStopName") && stop) $("heroStopName").textContent = stop.name;
+  if ($("sheetStopName") && stop) $("sheetStopName").textContent = stop.name;
 
   document.querySelectorAll(".stop-pin").forEach((p) => {
     p.classList.toggle("active", +p.dataset.id === +id);
@@ -322,7 +537,6 @@ async function poll() {
     ]);
 
     renderBuses(buses);
-    renderFleet(buses);
     renderAlerts(alerts);
     autoPickStop(buses);
 
@@ -336,20 +550,18 @@ async function poll() {
 }
 
 /* ══════════════════════════════════════════════════
-   BUS MARKERS & FLEET RENDERING
+   RENDER BUSES ON MAPS & TIMELINE
    ══════════════════════════════════════════════════ */
 function renderBuses(buses) {
   if (!S.route) return;
   const total = S.route.length_m;
-  let active = 0;
 
   for (const b of buses) {
     if (b.route_id !== S.route.id) continue;
-    if (!b.stale && !b.finished) active++;
 
     const col = colorFor(b.bus_id);
     const occ = b.occupancy;
-    const occColor = occ === 0 ? "var(--occ0)" : occ === 1 ? "var(--occ1)" : "var(--occ2)";
+    const occColor = occ === 0 ? "var(--occ-green)" : occ === 1 ? "var(--occ-amber)" : "var(--occ-red)";
     const key = `${occ}|${b.stale}|${col}`;
 
     const html = `
@@ -361,28 +573,47 @@ function renderBuses(buses) {
     const popup = `
       <div style="font-size:12px; line-height:1.4;">
         <strong>${esc(b.name)}</strong><br>
-        Speed: ${Math.round(b.speed_kmph)} km/h<br>
+        Speed: <b>${Math.round(b.speed_kmph)} km/h</b><br>
         ${b.next_stop ? `Next: <b>${esc(b.next_stop)}</b>` : "Trip completed"}<br>
-        Status: ${b.occupancy_label ? esc(b.occupancy_label) : OCC_LABEL[occ] || "Normal"}
+        Status: <span style="color:${occColor}; font-weight:700;">${b.occupancy_label || OCC_LABEL[occ] || "Available"}</span>
       </div>`;
 
-    if (!S.markers[b.bus_id]) {
-      S.markers[b.bus_id] = L.marker([b.lat, b.lon], {
-        icon: L.divIcon({ className: "bus-marker", html, iconSize: [0, 0] }),
-        zIndexOffset: 1000
-      }).addTo(S.map).bindPopup(popup);
-      S.markerKey[b.bus_id] = key;
-    } else {
-      const m = S.markers[b.bus_id];
-      m.setLatLng([b.lat, b.lon]).setPopupContent(popup);
-      if (S.markerKey[b.bus_id] !== key) {
-        m.setIcon(L.divIcon({ className: "bus-marker", html, iconSize: [0, 0] }));
+    // Main map marker
+    if (S.mainMap) {
+      if (!S.markers[b.bus_id]) {
+        S.markers[b.bus_id] = L.marker([b.lat, b.lon], {
+          icon: L.divIcon({ className: "bus-marker", html, iconSize: [0, 0] }),
+          zIndexOffset: 1000
+        }).addTo(S.mainMap).bindPopup(popup);
         S.markerKey[b.bus_id] = key;
+      } else {
+        const m = S.markers[b.bus_id];
+        m.setLatLng([b.lat, b.lon]).setPopupContent(popup);
+        if (S.markerKey[b.bus_id] !== key) {
+          m.setIcon(L.divIcon({ className: "bus-marker", html, iconSize: [0, 0] }));
+          S.markerKey[b.bus_id] = key;
+        }
       }
     }
 
-    // Route progress strip bus pin
-    const track = $("track");
+    // Mini map marker (Home screen preview)
+    if (S.miniMap) {
+      if (!S.miniMarkers[b.bus_id]) {
+        S.miniMarkers[b.bus_id] = L.marker([b.lat, b.lon], {
+          icon: L.divIcon({
+            className: "bus-marker",
+            html: `<div style="width:14px;height:14px;border-radius:50%;background:${col};border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.3);"></div>`,
+            iconSize: [0, 0]
+          }),
+          zIndexOffset: 1000
+        }).addTo(S.miniMap);
+      } else {
+        S.miniMarkers[b.bus_id].setLatLng([b.lat, b.lon]);
+      }
+    }
+
+    // Progress timeline
+    const track = $("mainTrack");
     if (track) {
       let t = S.tbus[b.bus_id];
       if (!t) {
@@ -397,143 +628,108 @@ function renderBuses(buses) {
       t.style.opacity = b.stale ? "0.45" : "1";
     }
   }
-
-  const busCountBadge = $("busCountBadge");
-  if (busCountBadge) busCountBadge.textContent = `${active} active on route`;
-  const kBusesBadge = $("kBusesBadge");
-  if (kBusesBadge) kBusesBadge.textContent = `${active} active`;
 }
 
-function renderFleet(buses) {
-  const fleetEl = $("fleet");
-  if (!fleetEl) return;
+/* ══════════════════════════════════════════════════
+   ARRIVALS & HERO CARD UPDATE
+   ══════════════════════════════════════════════════ */
+async function refreshArrivals() {
+  if (!S.route || !S.currentStopId) return;
 
-  const relevant = S.route ? buses.filter((b) => b.route_id === S.route.id) : buses;
-  if (!relevant.length) {
-    fleetEl.innerHTML = '<div class="empty-state">No buses transmitting on this route yet.</div>';
+  const res = await api(`/api/stops/${S.currentStopId}/eta`);
+  const sheetList = $("sheetArrivalsList");
+
+  if (!res.arrivals || !res.arrivals.length) {
+    if (sheetList) {
+      sheetList.innerHTML = '<div class="empty-state">No buses currently en route to this stop.</div>';
+    }
+    if ($("heroEtaNum")) $("heroEtaNum").textContent = "--";
+    if ($("heroEtaUnit")) $("heroEtaUnit").textContent = "none";
+    if ($("heroBusName")) $("heroBusName").textContent = "No active bus";
     return;
   }
 
-  fleetEl.innerHTML = relevant.map((b) => {
-    const o = b.occupancy;
-    const seats = [0, 1, 2].map((i) =>
-      `<i class="${o !== null && o !== undefined && i <= o ? "on" + o : ""}"></i>`).join("");
-    const delayTxt = b.delay_min >= 4 ? `<span class="badge badge-red">Late ~${Math.round(b.delay_min)}m</span>`
-      : b.delay_min <= -2 ? `<span class="badge badge-green">Early</span>`
-      : `<span class="badge badge-blue">On time</span>`;
+  const first = res.arrivals[0];
 
-    return `
-      <div class="fleet-item" style="--c:${colorFor(b.bus_id)}">
-        <span class="fleet-color-indicator"></span>
-        <div class="fleet-main">
-          <div class="fleet-title">${esc(b.name)}</div>
-          <div class="fleet-desc">
-            ${b.finished ? "Trip complete" : "Heading to " + esc(b.next_stop || "campus")} · ${Math.round(b.speed_kmph)} km/h
+  // Update Hero Arrival Card on Home screen
+  if ($("heroBusName")) $("heroBusName").textContent = first.bus_name;
+  const due = first.eta_s < 45;
+  if ($("heroEtaNum")) $("heroEtaNum").textContent = due ? "Due" : Math.max(1, Math.round(first.eta_s / 60));
+  if ($("heroEtaUnit")) $("heroEtaUnit").textContent = due ? "now" : "min";
+
+  const occ = first.occupancy;
+  const occLabel = first.occupancy_label || OCC_LABEL[occ] || "Available";
+  const occClass = occ === 0 ? "occ-green" : occ === 1 ? "occ-amber" : "occ-red";
+  const occDot = $("heroOccBadge")?.querySelector(".occ-dot");
+  if (occDot) occDot.className = `occ-dot ${occClass}`;
+  if ($("heroOccLabel")) $("heroOccLabel").textContent = occLabel;
+
+  // Update sheet list on Live Map screen
+  if (sheetList) {
+    sheetList.innerHTML = res.arrivals.map((a) => {
+      const isDue = a.eta_s < 45;
+      const num = isDue ? "Now" : Math.max(1, Math.round(a.eta_s / 60));
+      const unit = isDue ? "due" : "min";
+      const oClass = a.occupancy === 0 ? "occ-green" : a.occupancy === 1 ? "occ-amber" : "occ-red";
+      const oLabel = a.occupancy_label || OCC_LABEL[a.occupancy] || "Normal";
+
+      return `
+        <div class="sheet-arrival-row" style="--c:${colorFor(a.bus_id)}">
+          <div>
+            <div class="sheet-arrival-bus">${esc(a.bus_name)}</div>
+            <div style="font-size:0.7rem; color:var(--muted); display:flex; align-items:center; gap:5px; margin-top:2px;">
+              <span class="occ-legend-dot ${oClass}"></span> ${esc(oLabel)}
+            </div>
           </div>
-        </div>
-        <div class="fleet-extra">
-          <div class="seats-gauge">${seats}</div>
-          ${delayTxt}
-        </div>
-      </div>`;
-  }).join("");
+          <div class="sheet-arrival-eta">
+            <strong>${num}</strong>
+            <span>${unit}</span>
+          </div>
+        </div>`;
+    }).join("");
+  }
 }
 
+/* ══════════════════════════════════════════════════
+   ALERTS DISPLAY
+   ══════════════════════════════════════════════════ */
 function renderAlerts(alerts) {
   const key = JSON.stringify(alerts);
   if (key === S.alertsKey) return;
   S.alertsKey = key;
 
-  const container = $("alertsContainer");
-  const mapToasts = $("mapToasts");
+  const box = $("homeAlertsBox");
+  if (!box) return;
 
   if (!alerts || !alerts.length) {
-    if (container) container.innerHTML = "";
-    if (mapToasts) mapToasts.innerHTML = "";
+    box.innerHTML = "";
     return;
   }
 
-  const html = alerts.map((a) => `
-    <div class="alert-toast ${esc(a.type)}">
+  box.innerHTML = alerts.map((a) => `
+    <div class="alert-card">
       <span>${ALERT_ICON[a.type] || "⚠️"}</span>
       <span>${esc(a.message)}</span>
     </div>`).join("");
-
-  if (container) container.innerHTML = html;
-  if (mapToasts) mapToasts.innerHTML = html;
 }
 
 /* ══════════════════════════════════════════════════
-   ARRIVALS & ETAS
-   ══════════════════════════════════════════════════ */
-async function refreshArrivals() {
-  if (!S.route) return;
-  const stopSel = $("stopSelect");
-  if (!stopSel || !stopSel.value) return;
-  const id = stopSel.value;
-
-  const res = await api(`/api/stops/${id}/eta`);
-  const arrEl = $("arrivals");
-  if (!arrEl) return;
-
-  if (!res.arrivals || !res.arrivals.length) {
-    arrEl.innerHTML = '<div class="empty-state">No buses currently en route to this stop.</div>';
-    if ($("kNextBadge")) $("kNextBadge").textContent = "No bus incoming";
-    return;
-  }
-
-  arrEl.innerHTML = res.arrivals.map((a) => {
-    const due = a.eta_s < 45;
-    const big = due ? "Due" : Math.max(1, Math.round(a.eta_s / 60));
-    const small = due ? "now" : "min";
-    const occCls = a.occupancy === 0 ? "badge-green" : a.occupancy === 1 ? "badge-amber" : "badge-red";
-    const occLabel = a.occupancy_label || OCC_LABEL[a.occupancy] || "Available";
-
-    const delayBadge = a.delay_min >= 4 ? `<span class="badge badge-red">Late ~${Math.round(a.delay_min)}m</span>`
-      : a.delay_min <= -2 ? `<span class="badge badge-green">Early</span>`
-      : `<span class="badge badge-blue">On time</span>`;
-
-    return `
-      <div class="arrival-row" style="--c:${colorFor(a.bus_id)}">
-        <div>
-          <div class="arrival-bus-name">${esc(a.bus_name)}</div>
-          <div class="arrival-badges">
-            <span class="badge ${occCls}">${esc(occLabel)}</span>
-            ${delayBadge}
-            ${a.stale ? '<span class="badge badge-neutral">Signal weak</span>' : ""}
-          </div>
-        </div>
-        <div class="arrival-eta">
-          <div class="eta-number ${due ? "due" : ""}">${big}</div>
-          <div class="eta-unit">${small}</div>
-        </div>
-      </div>`;
-  }).join("");
-
-  const first = res.arrivals[0];
-  const badge = $("kNextBadge");
-  if (badge && first) {
-    badge.textContent = first.eta_s < 45 ? "Next bus arriving now" : `Next bus in ~${Math.round(first.eta_s / 60)} min`;
-  }
-}
-
-/* ══════════════════════════════════════════════════
-   ECO CALCULATOR & SUMMARY
+   ECO CALCULATOR & CHARTS
    ══════════════════════════════════════════════════ */
 async function buildModes() {
   const modes = await api("/api/eco/modes");
   modes.forEach((m) => { S.modeLabels[m.id] = m.label; });
   S.mode = modes[0].id;
 
-  const modePills = $("modePills");
-  if (modePills) {
-    modePills.innerHTML = modes.map((m) =>
+  const pillsContainer = $("ecoModePills");
+  if (pillsContainer) {
+    pillsContainer.innerHTML = modes.map((m) =>
       `<button type="button" class="mode-pill${m.id === S.mode ? " sel" : ""}" data-mode="${esc(m.id)}">
         <span>${MODE_ICON[m.id] || "🚗"}</span>
         ${esc(m.label.replace(/\s*\(.*\)/, ""))}
       </button>`).join("");
 
-    modePills.addEventListener("click", (e) => {
+    pillsContainer.addEventListener("click", (e) => {
       const b = e.target.closest(".mode-pill");
       if (!b) return;
       S.mode = b.dataset.mode;
@@ -548,55 +744,52 @@ async function refreshEco() {
     api("/api/eco/daily?days=7")
   ]);
 
-  setNum($("kCo2"), sum.co2_saved_g, fmtCo2);
-  setNum($("sKm"), sum.distance_km, fmtKm);
-  setNum($("sCarKm"), sum.car_km_equivalent, fmtKm);
+  if ($("homeCo2Val")) $("homeCo2Val").textContent = fmtCo2(sum.co2_saved_g) + " saved";
+  setNum($("ecoCo2Metric"), sum.co2_saved_g, fmtCo2);
+  setNum($("ecoKmMetric"), sum.distance_km, (v) => Number(v).toFixed(1) + " km");
+  setNum($("ecoCarKmMetric"), sum.car_km_equivalent, (v) => Number(v).toFixed(1) + " km");
 
-  if ($("sTrips")) $("sTrips").textContent = Math.round(sum.trips).toLocaleString();
-  if ($("sKm2")) $("sKm2").textContent = Math.round(sum.distance_km).toLocaleString();
-  if ($("sCarKm2")) $("sCarKm2").textContent = Math.round(sum.car_km_equivalent).toLocaleString();
-
-  renderChart(daily);
-  renderSplit(sum.by_mode);
+  renderDailyChart(daily);
+  renderModeSplit(sum.by_mode);
 }
 
-function renderChart(daily) {
-  const chartEl = $("chart");
-  if (!chartEl) return;
-  const W = 360, H = 130, top = 16, bot = 22, n = daily.length, bw = (W - 16) / n;
+function renderDailyChart(daily) {
+  const container = $("dailyChartBox");
+  if (!container) return;
+  const W = 320, H = 120, top = 16, bot = 20, n = daily.length, bw = (W - 12) / n;
   const kg = daily.map((d) => d.co2_saved_g / 1000);
   const max = Math.max(...kg, 0.1);
 
   if (!kg.some((v) => v > 0)) {
-    chartEl.innerHTML = '<div class="empty-state" style="padding:16px;">No commute trips logged this week yet.</div>';
+    container.innerHTML = '<div class="empty-state" style="padding:12px;">Log your first bus ride to view carbon savings.</div>';
     return;
   }
 
   let g = "";
   daily.forEach((d, i) => {
     const h = (kg[i] / max) * (H - top - bot);
-    const x = 8 + i * bw + bw * 0.16;
+    const x = 6 + i * bw + bw * 0.16;
     const w = bw * 0.68;
     const y = H - bot - h;
     const wd = new Date(d.date + "T00:00:00").toLocaleDateString(undefined, { weekday: "short" }).slice(0, 3);
 
-    g += `<rect class="cbar${i === n - 1 ? " today" : ""}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(h, 1.5).toFixed(1)}">
+    g += `<rect class="cbar${i === n - 1 ? " today" : ""}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(h, 2).toFixed(1)}">
             <title>${esc(d.date)}: ${d.trips} trips, ${fmtCo2(d.co2_saved_g)} CO₂</title>
           </rect>
           <text x="${(x + w / 2).toFixed(1)}" y="${(y - 4).toFixed(1)}" text-anchor="middle">${kg[i] > 0 ? kg[i].toFixed(1) : ""}</text>
-          <text x="${(x + w / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle">${esc(wd)}</text>`;
+          <text x="${(x + w / 2).toFixed(1)}" y="${H - 4}" text-anchor="middle">${esc(wd)}</text>`;
   });
 
-  chartEl.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="CO2 saved per day">${g}</svg>`;
+  container.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="CO2 saved">${g}</svg>`;
 }
 
-function renderSplit(byMode) {
-  const splitEl = $("split");
-  if (!splitEl) return;
+function renderModeSplit(byMode) {
+  const container = $("modeSplitContainer");
+  if (!container) return;
   const total = byMode.reduce((a, m) => a + m.co2_saved_g, 0);
 
   if (!total) {
-    splitEl.innerHTML = '<div class="empty-state" style="padding:12px;">Log your first trip above.</div>';
+    container.innerHTML = '<div class="empty-state" style="padding:10px;">No trips logged yet.</div>';
     return;
   }
 
@@ -606,49 +799,87 @@ function renderSplit(byMode) {
   const legend = byMode.map((m) =>
     `<span><i style="background:${MODE_COLOR[m.alt_mode] || "#888"}"></i>${esc((S.modeLabels[m.alt_mode] || m.alt_mode).replace(/\s*\(.*\)/, ""))} ${((m.co2_saved_g / total) * 100).toFixed(0)}%</span>`).join("");
 
-  splitEl.innerHTML = `<div class="split-bar">${bar}</div><div class="split-legend">${legend}</div>`;
+  container.innerHTML = `<div class="split-bar">${bar}</div><div class="split-legend">${legend}</div>`;
 }
 
 async function logTrip() {
-  const box = $("ecoResult");
+  const box = $("tripResultBox");
   if (!box) return;
   box.hidden = false;
 
-  const ecoFrom = $("ecoFrom");
-  const ecoTo = $("ecoTo");
-  if (!ecoFrom || !ecoTo) return;
+  const fromSel = $("ecoFromStop");
+  const toSel = $("ecoToStop");
+  if (!fromSel || !toSel) return;
 
   try {
     const r = await api("/api/eco/trip", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        from_stop_id: +ecoFrom.value,
-        to_stop_id: +ecoTo.value,
+        from_stop_id: +fromSel.value,
+        to_stop_id: +toSel.value,
         alt_mode: S.mode
       })
     });
 
-    box.className = "eco-result";
+    box.className = "trip-result-box";
     const label = (S.modeLabels[r.alt_mode] || r.alt_mode).replace(/\s*\(.*\)/, "").toLowerCase();
     box.innerHTML = r.co2_saved_g > 0
-      ? `<strong>${fmtCo2(r.co2_saved_g)} CO₂ Saved!</strong>
-         <span>${r.distance_km} km by campus bus instead of a ${esc(label)} · Saved ~${r.fuel_saved_l.toFixed(3)} L fuel</span>`
+      ? `<strong>${fmtCo2(r.co2_saved_g)} CO₂ Saved! 🎉</strong>
+         <span>${r.distance_km} km by BMSIT&amp;M bus instead of a ${esc(label)} · Saved ~${r.fuel_saved_l.toFixed(3)} L fuel</span>`
       : `<strong>No CO₂ saving</strong>
-         <span>For this short segment, bus emissions per passenger exceed a ${esc(label)}.</span>`;
+         <span>For this short segment, solo transport emission is equivalent to the bus passenger share.</span>`;
 
     refreshEco().catch(() => {});
   } catch (e) {
-    box.className = "eco-result err";
+    box.className = "trip-result-box";
+    box.style.background = "var(--red-light)";
+    box.style.color = "var(--red)";
     box.textContent = e.message;
   }
+}
+
+/* ══════════════════════════════════════════════════
+   ROUTES DIRECTORY (TAB 4)
+   ══════════════════════════════════════════════════ */
+function renderRoutesDirectory() {
+  const container = $("routesDirectoryList");
+  if (!container) return;
+
+  container.innerHTML = ROUTE_DIRECTORY.map((r, i) => `
+    <div class="route-dir-card">
+      <div class="route-dir-top">
+        <span class="route-dir-badge">${esc(r.num)}</span>
+        <span class="route-dir-time">${esc(r.timing)}</span>
+      </div>
+      <h3 class="route-dir-title">${esc(r.title)}</h3>
+      <div class="route-coordinator-box">
+        <div>
+          <span style="font-size:0.65rem; color:var(--muted); display:block;">ROUTE COORDINATOR</span>
+          <span class="coord-name">${esc(r.coord)}</span>
+        </div>
+        <a href="tel:${esc(r.phone)}" class="coord-phone">
+          📞 ${esc(r.phone)}
+        </a>
+      </div>
+      <button class="route-stops-expand-btn" data-ridx="${i}">
+        Track Live on Map →
+      </button>
+    </div>`).join("");
+
+  container.querySelectorAll(".route-stops-expand-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const idx = +btn.dataset.ridx;
+      await switchRoute(idx);
+      switchTab("tab-map");
+    });
+  });
 }
 
 /* ══════════════════════════════════════════════════
    BOOT
    ══════════════════════════════════════════════════ */
 init().catch((e) => {
-  const arrivalsEl = $("arrivals");
-  if (arrivalsEl) arrivalsEl.innerHTML = `<div class="empty-state">Could not load: ${esc(e.message)}</div>`;
+  console.error("Init error:", e);
   setConn(false);
 });
