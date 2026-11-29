@@ -382,18 +382,43 @@ async function switchRoute(idx) {
   selectStop(route.stops[0].id, false);
 }
 
+const MAP_STYLES = [
+  { name: "Google Streets", url: "https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}", maxZoom: 20, attr: "&copy; Google Maps", icon: "🗺️" },
+  { name: "Google Satellite", url: "https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}", maxZoom: 20, attr: "&copy; Google Maps", icon: "🛰️" },
+  { name: "OpenStreetMap", url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", maxZoom: 19, attr: "&copy; OpenStreetMap contributors", icon: "🌐" }
+];
+let currentMapStyleIdx = 0;
+let mainTileLayer = null;
+
 /* ══════════════════════════════════════════════════
-   LEAFLET MAP CREATION
+   LEAFLET MAP CREATION (High-Detail Google Maps & OSM)
    ══════════════════════════════════════════════════ */
 function buildMainMap() {
   S.mainMap = L.map("mainMap", { zoomControl: false });
   L.control.zoom({ position: "bottomright" }).addTo(S.mainMap);
 
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
-    subdomains: "abcd",
-    maxZoom: 19,
-    attribution: "&copy; CARTO &copy; OpenStreetMap"
+  const style = MAP_STYLES[currentMapStyleIdx];
+  mainTileLayer = L.tileLayer(style.url, {
+    maxZoom: style.maxZoom,
+    attribution: style.attr
   }).addTo(S.mainMap);
+
+  const layerToggleBtn = $("mapLayerToggleBtn");
+  if (layerToggleBtn) {
+    layerToggleBtn.addEventListener("click", () => {
+      currentMapStyleIdx = (currentMapStyleIdx + 1) % MAP_STYLES.length;
+      const nextStyle = MAP_STYLES[currentMapStyleIdx];
+      if (mainTileLayer && S.mainMap) {
+        S.mainMap.removeLayer(mainTileLayer);
+      }
+      mainTileLayer = L.tileLayer(nextStyle.url, {
+        maxZoom: nextStyle.maxZoom,
+        attribution: nextStyle.attr
+      }).addTo(S.mainMap);
+      layerToggleBtn.textContent = nextStyle.icon;
+      layerToggleBtn.title = `Current: ${nextStyle.name} (Click to switch)`;
+    });
+  }
 
   drawRouteOnMainMap();
 }
@@ -417,16 +442,17 @@ function drawRouteOnMainMap() {
 
   S.mainMap.fitBounds(S.mainPolyline.getBounds(), { padding: [35, 35] });
 
-  // Add stops to main map
+  // Add stops to main map with enriched details
   S.route.stops.forEach((s, i) => {
     const icon = L.divIcon({
       className: "",
       html: `<div class="stop-pin" data-id="${s.id}">${i + 1}</div>`,
       iconSize: [0, 0]
     });
+    const stopTooltip = `<b>Stop ${i + 1}: ${esc(s.name)}</b><br><span style="color:#64748B;">~${(s.dist_m / 1000).toFixed(1)} km from start</span>`;
     const m = L.marker([s.lat, s.lon], { icon, zIndexOffset: 100 })
       .addTo(S.mainMap)
-      .bindTooltip(esc(s.name), { direction: "top", offset: [0, -12] });
+      .bindTooltip(stopTooltip, { direction: "top", offset: [0, -12] });
 
     m.on("click", () => userSelect(s.id));
     S.stopMarkers[s.id] = m;
@@ -445,10 +471,12 @@ function buildMiniMap() {
     doubleClickZoom: false
   });
 
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
-    subdomains: "abcd",
-    maxZoom: 19
+  L.tileLayer("https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}", {
+    maxZoom: 20
   }).addTo(S.miniMap);
+
+  drawRouteOnMiniMap();
+}
 
   drawRouteOnMiniMap();
 }

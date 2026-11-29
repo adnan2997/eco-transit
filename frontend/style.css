@@ -758,7 +758,7 @@ svg { display: block; }
   color: var(--ink);
   cursor: pointer;
 }
-.map-recenter-btn {
+.map-recenter-btn, .map-layer-btn {
   width: 44px;
   height: 44px;
   border-radius: 50%;
@@ -769,6 +769,15 @@ svg { display: block; }
   display: grid;
   place-items: center;
   box-shadow: var(--shadow);
+  cursor: pointer;
+  transition: transform 0.15s;
+  flex-shrink: 0;
+}
+.map-layer-btn {
+  font-size: 1.15rem;
+}
+.map-recenter-btn:active, .map-layer-btn:active {
+  transform: scale(0.92);
 }
 
 /* Bottom Sheet */
