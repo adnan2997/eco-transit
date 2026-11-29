@@ -53,6 +53,7 @@ const S = {
   mainPolylineWhite: null,
   miniPolyline: null,
   markers: {},
+  markerKey: {},
   miniMarkers: {},
   stopMarkers: {},
   tbus: {},
@@ -352,6 +353,7 @@ async function switchRoute(idx) {
   }
 
   S.markers = {};
+  S.markerKey = {};
   S.miniMarkers = {};
   S.stopMarkers = {};
   S.tbus = {};
@@ -478,9 +480,6 @@ function buildMiniMap() {
   drawRouteOnMiniMap();
 }
 
-  drawRouteOnMiniMap();
-}
-
 function drawRouteOnMiniMap() {
   if (!S.miniMap || !S.route || !S.route.points || !S.route.points.length) return;
 
@@ -577,6 +576,69 @@ async function poll() {
   }
 }
 
+/**
+ * BMSIT&M College Bus Seating Capacity System
+ * Standard College Bus: 52 Seats + 20 Standing Capacity = 72 Total Capacity
+ *
+ * Grading System:
+ * - Grade A: Comfortable (0-50% load, plenty of seats available)
+ * - Grade B: Moderate (51-85% load, few seats left, standing empty)
+ * - Grade C: Standing Room Only (100% seats full, standing available)
+ * - Grade D: Bus Full / Overcrowded (Seats full + standing near/at limit)
+ */
+function getCapacityDetails(occupancyLevel) {
+  const TOTAL_SEATS = 52;
+  const TOTAL_STANDING = 20;
+  const TOTAL_CAP = TOTAL_SEATS + TOTAL_STANDING; // 72
+
+  let seatedTaken = 20;
+  let standingTaken = 0;
+  let grade = "Grade A";
+  let gradeLabel = "Comfortable";
+  let gradeClass = "grade-a";
+
+  if (occupancyLevel === 0 || occupancyLevel === null || occupancyLevel === undefined) {
+    // Green: Plenty of seats available
+    seatedTaken = 20;
+    standingTaken = 0;
+    grade = "Grade A";
+    gradeLabel = "Comfortable";
+    gradeClass = "grade-a";
+  } else if (occupancyLevel === 1) {
+    // Amber: Standing room only, all 52 seats occupied
+    seatedTaken = 52;
+    standingTaken = 10;
+    grade = "Grade C";
+    gradeLabel = "Standing Only";
+    gradeClass = "grade-c";
+  } else {
+    // Red: Bus full / crowded
+    seatedTaken = 52;
+    standingTaken = 19;
+    grade = "Grade D";
+    gradeLabel = "Bus Full";
+    gradeClass = "grade-d";
+  }
+
+  const seatsLeft = Math.max(0, TOTAL_SEATS - seatedTaken);
+  const standingLeft = Math.max(0, TOTAL_STANDING - standingTaken);
+  const totalLoadPct = Math.round(((seatedTaken + standingTaken) / TOTAL_CAP) * 100);
+
+  return {
+    TOTAL_SEATS,
+    TOTAL_STANDING,
+    TOTAL_CAP,
+    seatedTaken,
+    standingTaken,
+    seatsLeft,
+    standingLeft,
+    totalLoadPct,
+    grade,
+    gradeLabel,
+    gradeClass
+  };
+}
+
 /* ══════════════════════════════════════════════════
    RENDER BUSES ON MAPS & TIMELINE
    ══════════════════════════════════════════════════ */
@@ -590,6 +652,7 @@ function renderBuses(buses) {
     const col = colorFor(b.bus_id);
     const occ = b.occupancy;
     const occColor = occ === 0 ? "var(--occ-green)" : occ === 1 ? "var(--occ-amber)" : "var(--occ-red)";
+    const cap = getCapacityDetails(occ);
     const key = `${occ}|${b.stale}|${col}`;
 
     const html = `
@@ -599,11 +662,17 @@ function renderBuses(buses) {
       </div>`;
 
     const popup = `
-      <div style="font-size:12px; line-height:1.4;">
-        <strong>${esc(b.name)}</strong><br>
-        Speed: <b>${Math.round(b.speed_kmph)} km/h</b><br>
-        ${b.next_stop ? `Next: <b>${esc(b.next_stop)}</b>` : "Trip completed"}<br>
-        Status: <span style="color:${occColor}; font-weight:700;">${b.occupancy_label || OCC_LABEL[occ] || "Available"}</span>
+      <div style="font-size:12px; line-height:1.5; min-width:190px;">
+        <strong style="color:#087F5B; font-size:13px;">🚌 ${esc(b.name)}</strong><br>
+        <div style="display:flex; align-items:center; gap:5px; margin:4px 0;">
+          <span class="hero-grade-badge ${cap.gradeClass}" style="font-size:10px; padding:2px 6px;">${cap.grade} · ${cap.gradeLabel}</span>
+        </div>
+        <div style="margin:4px 0; color:#334155; font-size:11.5px;">
+          💺 <b>${cap.seatsLeft} / ${cap.TOTAL_SEATS}</b> seats remaining<br>
+          🧍 <b>${cap.standingLeft} / ${cap.TOTAL_STANDING}</b> standing spots free<br>
+          ⚡ Speed: <b>${Math.round(b.speed_kmph)} km/h</b><br>
+          ${b.next_stop ? `📍 Next: <b>${esc(b.next_stop)}</b>` : "🏁 Arrived at BMSIT&M"}
+        </div>
       </div>`;
 
     // Main map marker
@@ -674,10 +743,17 @@ async function refreshArrivals() {
     if ($("heroEtaNum")) $("heroEtaNum").textContent = "--";
     if ($("heroEtaUnit")) $("heroEtaUnit").textContent = "none";
     if ($("heroBusName")) $("heroBusName").textContent = "No active bus";
+    if ($("capRemainingSummary")) $("capRemainingSummary").textContent = "STANDBY";
+    if ($("statSeatsRemaining")) $("statSeatsRemaining").textContent = "52";
+    if ($("statStandingRemaining")) $("statStandingRemaining").textContent = "20";
+    if ($("statTotalOccupancyPct")) $("statTotalOccupancyPct").textContent = "0%";
+    if ($("capBarSeated")) $("capBarSeated").style.width = "0%";
+    if ($("capBarStanding")) $("capBarStanding").style.width = "0%";
     return;
   }
 
   const first = res.arrivals[0];
+  const cap = getCapacityDetails(first.occupancy);
 
   // Update Hero Arrival Card on Home screen
   if ($("heroBusName")) $("heroBusName").textContent = first.bus_name;
@@ -685,12 +761,48 @@ async function refreshArrivals() {
   if ($("heroEtaNum")) $("heroEtaNum").textContent = due ? "Due" : Math.max(1, Math.round(first.eta_s / 60));
   if ($("heroEtaUnit")) $("heroEtaUnit").textContent = due ? "now" : "min";
 
-  const occ = first.occupancy;
-  const occLabel = first.occupancy_label || OCC_LABEL[occ] || "Available";
-  const occClass = occ === 0 ? "occ-green" : occ === 1 ? "occ-amber" : "occ-red";
-  const occDot = $("heroOccBadge")?.querySelector(".occ-dot");
-  if (occDot) occDot.className = `occ-dot ${occClass}`;
-  if ($("heroOccLabel")) $("heroOccLabel").textContent = occLabel;
+  // Capacity Grade Badge
+  const gradeBadge = $("heroCapacityGradeBadge");
+  if (gradeBadge) {
+    gradeBadge.className = `hero-grade-badge ${cap.gradeClass}`;
+    gradeBadge.textContent = `${cap.grade.toUpperCase()} · ${cap.gradeLabel.toUpperCase()}`;
+  }
+
+  // Seating Capacity Summary Pill
+  const capSummary = $("capRemainingSummary");
+  if (capSummary) {
+    if (cap.seatsLeft > 0) {
+      capSummary.textContent = `${cap.seatsLeft} SEATS REMAINING`;
+      capSummary.style.background = "#E6FCF5";
+      capSummary.style.color = "#087F5B";
+    } else if (cap.standingLeft > 0) {
+      capSummary.textContent = `${cap.standingLeft} STANDING LEFT`;
+      capSummary.style.background = "#FFF9DB";
+      capSummary.style.color = "#F59F00";
+    } else {
+      capSummary.textContent = "BUS FULL";
+      capSummary.style.background = "#FFE3E3";
+      capSummary.style.color = "#E03131";
+    }
+  }
+
+  // Visual Bars
+  if ($("capBarSeated")) {
+    $("capBarSeated").style.width = `${((cap.seatedTaken / cap.TOTAL_CAP) * 100).toFixed(1)}%`;
+  }
+  if ($("capBarStanding")) {
+    $("capBarStanding").style.width = `${((cap.standingTaken / cap.TOTAL_CAP) * 100).toFixed(1)}%`;
+  }
+
+  // Exact Numbers
+  if ($("statSeatsRemaining")) $("statSeatsRemaining").textContent = cap.seatsLeft;
+  if ($("statStandingRemaining")) $("statStandingRemaining").textContent = cap.standingLeft;
+  if ($("statTotalOccupancyPct")) $("statTotalOccupancyPct").textContent = `${cap.totalLoadPct}%`;
+
+  // Hero Speed & Next Stop
+  if ($("heroSpeedVal")) {
+    $("heroSpeedVal").textContent = `${Math.round(first.speed_kmph || 28)} km/h`;
+  }
 
   // Update sheet list on Live Map screen
   if (sheetList) {
@@ -698,15 +810,17 @@ async function refreshArrivals() {
       const isDue = a.eta_s < 45;
       const num = isDue ? "Now" : Math.max(1, Math.round(a.eta_s / 60));
       const unit = isDue ? "due" : "min";
-      const oClass = a.occupancy === 0 ? "occ-green" : a.occupancy === 1 ? "occ-amber" : "occ-red";
-      const oLabel = a.occupancy_label || OCC_LABEL[a.occupancy] || "Normal";
+      const aCap = getCapacityDetails(a.occupancy);
 
       return `
         <div class="sheet-arrival-row" style="--c:${colorFor(a.bus_id)}">
           <div>
             <div class="sheet-arrival-bus">${esc(a.bus_name)}</div>
-            <div style="font-size:0.7rem; color:var(--muted); display:flex; align-items:center; gap:5px; margin-top:2px;">
-              <span class="occ-legend-dot ${oClass}"></span> ${esc(oLabel)}
+            <div style="font-size:0.72rem; color:var(--muted); display:flex; align-items:center; gap:6px; margin-top:3px;">
+              <span class="hero-grade-badge ${aCap.gradeClass}" style="font-size:0.58rem; padding:1px 5px;">${aCap.grade}</span>
+              <span><b>${aCap.seatsLeft}</b> seats left</span>
+              <span>·</span>
+              <span><b>${aCap.standingLeft}</b> standing</span>
             </div>
           </div>
           <div class="sheet-arrival-eta">

@@ -275,21 +275,43 @@ svg { display: block; }
    ══════════════════════════════════════════════════ */
 .home-header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   margin-bottom: 16px;
 }
+.bmsit-college-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--brand-light);
+  border: 1px solid var(--brand-border);
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.62rem;
+  font-weight: 800;
+  color: var(--brand-dark);
+  letter-spacing: 0.04em;
+  margin-bottom: 5px;
+}
+.bmsit-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--brand);
+  animation: liveBlink 1.8s infinite;
+}
 .greeting-sub {
-  font-size: 0.8rem;
+  font-size: 0.76rem;
   font-weight: 600;
   color: var(--muted);
   display: block;
 }
 .greeting-main {
-  font-size: 1.55rem;
-  font-weight: 800;
+  font-size: 1.5rem;
+  font-weight: 900;
   letter-spacing: -0.03em;
   color: var(--ink);
+  line-height: 1.15;
 }
 .user-avatar {
   width: 44px;
@@ -455,6 +477,13 @@ svg { display: block; }
   justify-content: space-between;
   margin-bottom: 14px;
 }
+.hero-route-tag-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
 .hero-badge {
   display: inline-block;
   font-size: 0.65rem;
@@ -464,7 +493,102 @@ svg { display: block; }
   border-radius: 6px;
   background: var(--brand-light);
   color: var(--brand-dark);
-  margin-bottom: 4px;
+}
+.hero-grade-badge {
+  font-size: 0.62rem;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 6px;
+  letter-spacing: 0.03em;
+}
+.grade-a { background: #D1FAE5; color: #065F45; }
+.grade-b { background: #CFFAFE; color: #0E7490; }
+.grade-c { background: #FEF3C7; color: #92400E; }
+.grade-d { background: #FEE2E2; color: #991B1B; }
+
+.hero-bus-spec {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+/* Capacity Breakdown Card Inside Hero */
+.capacity-breakdown-card {
+  background: #FFFFFF;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  box-shadow: var(--shadow-subtle);
+}
+.capacity-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.cap-title {
+  font-size: 0.65rem;
+  font-weight: 800;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+}
+.cap-status-pill {
+  font-size: 0.65rem;
+  font-weight: 800;
+  color: var(--brand);
+  background: var(--brand-light);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.cap-progress-track {
+  width: 100%;
+  height: 8px;
+  background: #E2E8F0;
+  border-radius: 999px;
+  overflow: hidden;
+  display: flex;
+  margin-bottom: 10px;
+}
+.cap-bar-seated {
+  height: 100%;
+  background: var(--brand);
+  transition: width 0.4s ease;
+}
+.cap-bar-standing {
+  height: 100%;
+  background: var(--amber);
+  transition: width 0.4s ease;
+}
+
+.cap-numbers-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  text-align: center;
+}
+.cap-stat-box {
+  background: var(--surface-alt);
+  border-radius: 6px;
+  padding: 6px 4px;
+}
+.cap-stat-num {
+  display: block;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.cap-stat-label {
+  font-size: 0.58rem;
+  font-weight: 700;
+  color: var(--muted);
+  display: block;
+  margin-top: 2px;
 }
 .hero-bus-name {
   font-size: 1.15rem;
@@ -814,18 +938,46 @@ svg { display: block; }
   color: var(--muted);
   font-weight: 500;
 }
-.sheet-legend {
+.sheet-legend-grades {
   display: flex;
-  gap: 6px;
+  gap: 4px;
 }
-.occ-legend-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
+.grade-pill-sm {
+  font-size: 0.6rem;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 4px;
 }
-.occ-legend-dot.occ-green { background: var(--occ-green); }
-.occ-legend-dot.occ-amber { background: var(--occ-amber); }
-.occ-legend-dot.occ-red   { background: var(--occ-red);   }
+.grade-pill-sm.a { background: #D1FAE5; color: #065F45; }
+.grade-pill-sm.c { background: #FEF3C7; color: #92400E; }
+.grade-pill-sm.d { background: #FEE2E2; color: #991B1B; }
+
+.student-info-banner {
+  background: #FFFBEB;
+  border: 1.5px solid #FCD34D;
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 16px;
+  font-size: 0.78rem;
+  color: #78350F;
+}
+.student-info-banner strong {
+  display: block;
+  font-weight: 800;
+  margin-bottom: 2px;
+}
+.student-info-banner p {
+  color: #92400E;
+  font-size: 0.72rem;
+  line-height: 1.35;
+}
+.sib-icon {
+  font-size: 1.3rem;
+  flex-shrink: 0;
+}
 
 /* Track Component */
 .map-track-wrapper {

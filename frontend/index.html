@@ -4,17 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
   <meta name="theme-color" content="#087F5B">
-  <title>EcoTransit · BMSIT&M Mobile</title>
+  <title>BMSIT&M Campus Commute · Bengaluru Student Transport</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='10' fill='%23087F5B'/%3E%3Ctext x='50%25' y='68%25' dominant-baseline='middle' text-anchor='middle' font-size='18'%3E🚌%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
   <!-- ══════════════════════════════════════════════════
-       MOBILE DEVICE CONTAINER (390 x 844 Aspect Ratio)
+       MOBILE APP FRAME (Bangalore & BMSIT Student Edition)
        ══════════════════════════════════════════════════ -->
   <div class="mobile-frame" id="mobileFrame">
 
@@ -27,7 +27,7 @@
       <div class="status-indicators">
         <span class="live-pill" id="livePill">
           <span class="live-dot"></span>
-          <span class="live-text" id="liveText">LIVE</span>
+          <span class="live-text" id="liveText">BENGALURU LIVE</span>
         </span>
         <svg class="battery-icon" width="22" height="12" viewBox="0 0 24 12" fill="none"><rect x="1" y="1" width="19" height="10" rx="3" stroke="currentColor" stroke-width="1.8"/><rect x="3" y="3" width="14" height="6" rx="1.5" fill="currentColor"/><path d="M22 4.5v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
       </div>
@@ -37,47 +37,55 @@
     <div class="screens-container" id="screensContainer">
 
       <!-- ═══════════════════════════════════════════
-           TAB 1: HOME SCREEN
+           TAB 1: HOME SCREEN (BMSIT&M Student Edition)
            ═══════════════════════════════════════════ -->
       <section class="tab-screen active" id="tab-home">
         <div class="screen-content">
 
-          <!-- Friendly Greeting Header -->
+          <!-- Friendly BMSIT&M Student Greeting -->
           <div class="home-header">
             <div>
-              <span class="greeting-sub" id="greetingTime">Welcome back 👋</span>
-              <h1 class="greeting-main">Where to today?</h1>
+              <div class="bmsit-college-tag">
+                <span class="bmsit-dot"></span>
+                <span>BMSIT&amp;M · YELAHANKA, BENGALURU</span>
+              </div>
+              <h1 class="greeting-main" id="greetingUser">Hello BMSITian 👋</h1>
+              <p class="greeting-sub" id="greetingSubtitle">Morning College Trip · Target Arrival 8:20 AM</p>
             </div>
-            <div class="user-avatar" title="BMSIT&M Commuter">
+            <div class="user-avatar" title="BMSIT Student Transport Pass">
               <span>🎓</span>
             </div>
           </div>
 
-          <!-- Prominent Search Bar -->
+          <!-- Prominent Bangalore Route Search -->
           <div class="search-card">
             <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2.2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-            <input type="text" id="homeSearchInput" class="search-input" placeholder="Search stop, route or landmark…" autocomplete="off">
+            <input type="text" id="homeSearchInput" class="search-input" placeholder="Search Bangalore pickup stop (e.g. Hebbal, MG Road)…" autocomplete="off">
             <button class="search-clear-btn hidden" id="searchClearBtn" aria-label="Clear search">×</button>
           </div>
 
-          <!-- Search Results Dropdown (Instant filter) -->
+          <!-- Instant Search Dropdown -->
           <div class="search-results-dropdown hidden" id="searchResultsDropdown"></div>
 
-          <!-- Route Quick Filter Pills -->
+          <!-- Bangalore Campus Route Selector Pills -->
           <div class="section-label-row">
-            <span class="section-label">CAMPUS BUS ROUTES</span>
+            <span class="section-label">SELECT BMSIT&amp;M BUS ROUTE</span>
             <span class="section-badge" id="totalRoutesBadge">4 Routes</span>
           </div>
           <div class="route-pills-scroll" id="routePillsScroll">
             <!-- Populated via JS -->
           </div>
 
-          <!-- Real-Time Next Bus Arrival Hero Card -->
+          <!-- ═════ REAL-TIME BUS CAPACITY & SEAT HERO CARD ═════ -->
           <div class="arrival-hero-card" id="arrivalHeroCard">
             <div class="hero-top">
               <div class="hero-bus-info">
-                <span class="hero-badge" id="heroRouteBadge">ROUTE 02</span>
-                <h2 class="hero-bus-name" id="heroBusName">Demo Bus 1</h2>
+                <div class="hero-route-tag-row">
+                  <span class="hero-badge" id="heroRouteBadge">ROUTE 02</span>
+                  <span class="hero-grade-badge grade-a" id="heroCapacityGradeBadge">GRADE A · COMFORTABLE</span>
+                </div>
+                <h2 class="hero-bus-name" id="heroBusName">BMSIT College Bus 1</h2>
+                <span class="hero-bus-spec" id="heroBusSpec">52 Seater College Bus · Ashok Leyland</span>
               </div>
               <div class="hero-eta-badge" id="heroEtaBadge">
                 <span class="eta-big" id="heroEtaNum">--</span>
@@ -85,11 +93,42 @@
               </div>
             </div>
 
+            <!-- Dynamic Seat & Standing Breakdown -->
+            <div class="capacity-breakdown-card">
+              <div class="capacity-title-row">
+                <span class="cap-title">LIVE SEATING CAPACITY</span>
+                <span class="cap-status-pill" id="capRemainingSummary">32 SEATS REMAINING</span>
+              </div>
+
+              <!-- Visual Capacity Progress Bar -->
+              <div class="cap-progress-track">
+                <div class="cap-bar-seated" id="capBarSeated" style="width: 38%;" title="Seated Passengers"></div>
+                <div class="cap-bar-standing" id="capBarStanding" style="width: 0%;" title="Standing Passengers"></div>
+              </div>
+
+              <!-- Exact Seat Numbers Grid -->
+              <div class="cap-numbers-grid">
+                <div class="cap-stat-box">
+                  <span class="cap-stat-num" id="statSeatsRemaining">32</span>
+                  <span class="cap-stat-label">Seats Left (of 52)</span>
+                </div>
+                <div class="cap-stat-box">
+                  <span class="cap-stat-num" id="statStandingRemaining">20</span>
+                  <span class="cap-stat-label">Standing Free (of 20)</span>
+                </div>
+                <div class="cap-stat-box">
+                  <span class="cap-stat-num" id="statTotalOccupancyPct">38%</span>
+                  <span class="cap-stat-label">Total Bus Load</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Next Pickup Point & Speed -->
             <div class="hero-middle">
               <div class="hero-stop-row">
                 <div class="stop-dot-pulse"></div>
-                <div>
-                  <span class="hero-label">NEXT PICKUP POINT</span>
+                <div style="flex:1;">
+                  <span class="hero-label">CURRENT / NEXT PICKUP POINT</span>
                   <div class="hero-stop-name" id="heroStopName">Selecting stop…</div>
                 </div>
               </div>
@@ -98,24 +137,24 @@
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
                   <span id="heroSpeedVal">28 km/h</span>
                 </span>
-                <span class="hero-meta-item hero-occ-badge" id="heroOccBadge">
-                  <span class="occ-dot occ-green"></span>
-                  <span id="heroOccLabel">Seats Available</span>
+                <span class="hero-meta-item" id="heroDelayStatus">
+                  <span class="badge badge-blue">On Schedule</span>
                 </span>
               </div>
             </div>
 
+            <!-- Change Student Pickup Stop -->
             <div class="hero-bottom-actions">
-              <label for="quickStopSelect" class="quick-stop-label">Change your stop:</label>
+              <label for="quickStopSelect" class="quick-stop-label">Your Bangalore Stop:</label>
               <select id="quickStopSelect" class="quick-stop-select"></select>
             </div>
           </div>
 
-          <!-- Map Preview Card -->
+          <!-- Bangalore Live Route Map Preview -->
           <div class="map-preview-card" id="mapPreviewCard">
             <div class="preview-header">
               <div class="preview-title-group">
-                <h3 class="preview-title">Live Campus Track</h3>
+                <h3 class="preview-title">Live Bangalore Track</h3>
                 <span class="preview-subtitle" id="previewRouteName">Loading route…</span>
               </div>
               <button class="open-map-btn" id="openFullMapBtn">
@@ -128,22 +167,22 @@
             </div>
           </div>
 
-          <!-- Environmental Impact Snippet Card -->
+          <!-- Student Sustainability Carbon Savings Snippet -->
           <div class="eco-snippet-card" id="ecoSnippetCard">
             <div class="eco-snippet-left">
               <div class="eco-leaf-icon">🌿</div>
               <div>
-                <span class="eco-snippet-label">SUSTAINABLE COMMUTE</span>
+                <span class="eco-snippet-label">BMSIT GREEN CAMPUS INITIATIVE</span>
                 <h4 class="eco-snippet-value" id="homeCo2Val">0 g CO₂ saved</h4>
-                <p class="eco-snippet-desc">Every campus bus trip reduces city traffic &amp; smog.</p>
+                <p class="eco-snippet-desc">Taking the college bus removes ~40 solo bikes/cars from Bangalore roads!</p>
               </div>
             </div>
             <button class="btn-eco-quick" id="quickLogBtn">
-              Log Trip
+              Log Ride
             </button>
           </div>
 
-          <!-- Quick Alert Container -->
+          <!-- Alerts Container -->
           <div class="home-alerts-box" id="homeAlertsBox"></div>
 
           <div style="height: 24px;"></div>
@@ -162,15 +201,15 @@
               <label for="mapRouteSelect" class="visually-hidden">Route</label>
               <select id="mapRouteSelect" class="map-route-select"></select>
             </div>
-            <button class="map-layer-btn" id="mapLayerToggleBtn" title="Change Map View (Google Maps / Satellite / OSM)">
+            <button class="map-layer-btn" id="mapLayerToggleBtn" title="Change Map Style (Google Maps / Satellite / OSM)">
               🗺️
             </button>
-            <button class="map-recenter-btn" id="mapRecenterBtn" title="Center route">
+            <button class="map-recenter-btn" id="mapRecenterBtn" title="Recenter on Bangalore Route">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="7" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
             </button>
           </div>
 
-          <!-- Main Interactive Leaflet Map -->
+          <!-- Main Interactive Leaflet Map with Google Maps Bangalore Tiles -->
           <div id="mainMap" class="main-map-viewport"></div>
 
           <!-- Bottom Route Progress Sheet -->
@@ -178,13 +217,13 @@
             <div class="sheet-drag-handle"></div>
             <div class="sheet-header">
               <div>
-                <h3 class="sheet-title" id="sheetRouteTitle">Route Progress</h3>
-                <span class="sheet-sub" id="sheetRouteSub">Tap any stop marker for ETA</span>
+                <h3 class="sheet-title" id="sheetRouteTitle">Route Progress to BMSIT&amp;M</h3>
+                <span class="sheet-sub" id="sheetRouteSub">Tap any stop for ETA &amp; remaining seats</span>
               </div>
-              <div class="sheet-legend">
-                <span class="occ-legend-dot occ-green" title="Seats Available"></span>
-                <span class="occ-legend-dot occ-amber" title="Standing Room"></span>
-                <span class="occ-legend-dot occ-red" title="Full"></span>
+              <div class="sheet-legend-grades">
+                <span class="grade-pill-sm a">Gr.A: Seats Free</span>
+                <span class="grade-pill-sm c">Gr.C: Standing</span>
+                <span class="grade-pill-sm d">Gr.D: Full</span>
               </div>
             </div>
 
@@ -193,14 +232,14 @@
               <div class="track" id="mainTrack"></div>
             </div>
 
-            <!-- Selected Stop Arrivals Details -->
+            <!-- Selected Stop Arrivals Details with Seat Numbers -->
             <div class="sheet-stop-details">
               <div class="sheet-stop-header">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 2a7 7 0 0 1 7 7c0 5-7 13-7 13S5 14 5 9a7 7 0 0 1 7-7z" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="9" r="2.5" stroke="currentColor" stroke-width="2.2"/></svg>
-                <span id="sheetStopName">Selected Stop</span>
+                <span id="sheetStopName">Selected Bangalore Pickup Stop</span>
               </div>
               <div id="sheetArrivalsList" class="sheet-arrivals-list">
-                <div class="loading-state">Loading arrival prediction…</div>
+                <div class="loading-state">Loading live bus seat &amp; arrival status…</div>
               </div>
             </div>
           </div>
@@ -215,11 +254,11 @@
         <div class="screen-content">
           <div class="screen-title-bar">
             <div>
-              <span class="screen-eyebrow">AWARENESS &amp; IMPACT</span>
-              <h2 class="screen-title">Eco Tracker</h2>
+              <span class="screen-eyebrow">BMSIT&amp;M SUSTAINABILITY</span>
+              <h2 class="screen-title">Bangalore Eco Tracker</h2>
             </div>
             <div class="badge-sustainability">
-              <span>🌱 Zero Carbon Goal</span>
+              <span>🌱 Clean Bangalore</span>
             </div>
           </div>
 
@@ -229,46 +268,46 @@
               <span class="metric-icon">🌿</span>
               <span class="metric-label">CO₂ SAVED</span>
               <strong class="metric-value" id="ecoCo2Metric">0 g</strong>
-              <span class="metric-foot">Community total</span>
+              <span class="metric-foot">Campus total</span>
             </div>
             <div class="eco-metric-card blue">
               <span class="metric-icon">🚌</span>
-              <span class="metric-label">BUS DISTANCE</span>
+              <span class="metric-label">CAMPUS BUS DISTANCE</span>
               <strong class="metric-value" id="ecoKmMetric">0 km</strong>
-              <span class="metric-foot">Zero solo trips</span>
+              <span class="metric-foot">Clean student transit</span>
             </div>
             <div class="eco-metric-card amber">
               <span class="metric-icon">🚗</span>
-              <span class="metric-label">CAR-KM AVOIDED</span>
+              <span class="metric-label">CITY CAR-KM AVOIDED</span>
               <strong class="metric-value" id="ecoCarKmMetric">0 km</strong>
-              <span class="metric-foot">Cleaner air</span>
+              <span class="metric-foot">Less Bangalore traffic</span>
             </div>
           </div>
 
           <!-- Trip Logging Card -->
           <div class="eco-action-card">
-            <h3 class="eco-card-title">Log Your Bus Commute</h3>
-            <p class="eco-card-desc">Calculate exactly how much CO₂ and fuel you prevented today by taking the campus bus.</p>
+            <h3 class="eco-card-title">Log Your Daily College Ride</h3>
+            <p class="eco-card-desc">Calculate your carbon &amp; fuel reduction by choosing the BMSIT&amp;M bus over a private vehicle on Bangalore roads.</p>
 
             <div class="eco-select-pair">
               <div class="eco-field">
-                <label for="ecoFromStop" class="eco-field-label">BOARDING AT</label>
+                <label for="ecoFromStop" class="eco-field-label">BOARDING STOP</label>
                 <select id="ecoFromStop" class="eco-select-input"></select>
               </div>
               <div class="eco-field">
-                <label for="ecoToStop" class="eco-field-label">ALIGHTING AT</label>
+                <label for="ecoToStop" class="eco-field-label">ALIGHTING STOP</label>
                 <select id="ecoToStop" class="eco-select-input"></select>
               </div>
             </div>
 
-            <label class="eco-field-label" style="margin-top: 14px; margin-bottom: 6px;">ALTERNATIVE WOULD HAVE BEEN</label>
+            <label class="eco-field-label" style="margin-top: 14px; margin-bottom: 6px;">WITHOUT THE BUS I WOULD HAVE COMMUTED BY</label>
             <div class="mode-pills-grid" id="ecoModePills">
               <!-- Rendered via JS -->
             </div>
 
             <button class="btn-primary-action" id="submitEcoTripBtn">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12l7 7 7-7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              Log This Commute
+              Log This Ride &amp; Save Carbon
             </button>
 
             <div class="trip-result-box" id="tripResultBox" hidden></div>
@@ -277,7 +316,7 @@
           <!-- Daily Analytics Bar Chart -->
           <div class="eco-chart-card">
             <div class="chart-title-row">
-              <h3 class="eco-card-title">Daily Carbon Savings (kg)</h3>
+              <h3 class="eco-card-title">Bangalore Campus Daily Savings (kg CO₂)</h3>
               <span class="chart-period">Last 7 Days</span>
             </div>
             <div class="chart-svg-box" id="dailyChartBox"></div>
@@ -285,7 +324,7 @@
 
           <!-- Mode breakdown -->
           <div class="eco-breakdown-card">
-            <h3 class="eco-card-title">Emissions Saved by Replaced Mode</h3>
+            <h3 class="eco-card-title">Avoided Bangalore Vehicle Emissions</h3>
             <div id="modeSplitContainer" class="mode-split-box"></div>
           </div>
 
@@ -300,14 +339,23 @@
         <div class="screen-content">
           <div class="screen-title-bar">
             <div>
-              <span class="screen-eyebrow">BMSIT&amp;M DIRECTORY</span>
-              <h2 class="screen-title">Campus Routes</h2>
+              <span class="screen-eyebrow">BMS INSTITUTE OF TECHNOLOGY &amp; MANAGEMENT</span>
+              <h2 class="screen-title">Bangalore Bus Routes</h2>
             </div>
           </div>
 
-          <!-- Routes Accordion List -->
+          <!-- Student Information Box -->
+          <div class="student-info-banner">
+            <span class="sib-icon">📍</span>
+            <div>
+              <strong>BMSIT&amp;M Campus Destination:</strong>
+              <p>Doddaballapur Main Road, Avalahalli, Yelahanka, Bengaluru – 560064</p>
+            </div>
+          </div>
+
+          <!-- Routes Accordion List with Coordinators & Timings -->
           <div class="routes-directory-list" id="routesDirectoryList">
-            <!-- Populated via JS with Coordinator phone numbers from PDF! -->
+            <!-- Populated via JS with Coordinator phone numbers from official schedule -->
           </div>
 
           <div style="height: 24px;"></div>
@@ -343,7 +391,7 @@
         <div class="dock-icon-wrapper">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="2" cy="6" r="1.5" fill="currentColor"/><circle cx="2" cy="12" r="1.5" fill="currentColor"/><circle cx="2" cy="18" r="1.5" fill="currentColor"/></svg>
         </div>
-        <span class="dock-label">Routes</span>
+        <span class="dock-label">BMSIT Routes</span>
       </button>
     </nav>
 
